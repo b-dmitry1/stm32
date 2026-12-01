@@ -1,9 +1,9 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define STACK_SIZE		4096
+#define STACK_SIZE		1024
 
-#define HEAP_SIZE		4096
+#define HEAP_SIZE		2048
 
 #define UART1_RX_SIZE		32
 #define UART1_TX_SIZE		32

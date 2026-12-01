@@ -1,7 +1,7 @@
 @echo off
 
 rem Set your CPU name here
-if "%cpu%"=="" set "cpu=f429"
+if "%cpu%"=="" set "cpu=h7b0"
 
 
 for %%I in (.) do set "d=%%~nxI"

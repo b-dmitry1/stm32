@@ -8,7 +8,7 @@ The UART should work with different crystal frequences. In this example I used 1
 If you wish to test it with an internal (8 or 16) MHz RC oscillator (HSI), comment out the following line:
 
 ```
-	rcc_high_performance(XTAL_16MHZ);
+	rcc_high_performance(XTAL_8MHZ);
 ```
 
 Note that the "printf" function comsumes a lot of program memory and stack space.
@@ -20,7 +20,19 @@ To connect RS485 instead of RS232 just pass DE line's GPIO to "uart_open" functi
 ```
 	#define RS485_DE	PORTA, 11
 
-	uart_open(1, 115200, 8, NOPARITY, ONESTOPBIT, RXD1, TXD1, RS485_DE);
+	uart_open(1, 115200, 8, NOPARITY, ONESTOPBIT, RS485_DE);
 ```
 
 The driver will switch RS485 line direction automatically.
+
+### RXD/TXD signals
+
+I had to remove the automatic pin configuration from the "uart_open" function due to the wide variety of possible configuration options.
+Alternative pin functions must now be selected manually before opening the port.
+
+```
+	pin_conf(PORTA,  9, 7, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
+	pin_conf(PORTA, 10, 7, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_HIGH);
+```
+
+Alternative function numbers can be found in the port assignment table in the datasheet.

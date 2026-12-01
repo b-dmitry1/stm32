@@ -55,7 +55,7 @@ for %%f in ("bin\*.o") do (
 
 rem -Wl,-Map=a.map
 arm-none-eabi-g++ %cpuconfig% %cflags% ^
--T%ld% -Wl,-Map,bin\build.map ^
+-T%ld% -Wl,-Map,bin\build.map -Wl,--print-memory-usage ^
 %defines% -o bin\a.out ^
 !obj!
 

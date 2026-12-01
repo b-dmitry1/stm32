@@ -110,7 +110,7 @@ void uart_enable_irq(int port)
 	}
 }
 
-void uart_open(int port, unsigned long speed, int datasize, int parity, int stopbits, int rxd_port, int rxd_pin, int txd_port, int txd_pin, int rs485_port, int rs485_pin)
+void uart_open(int port, unsigned long speed, int datasize, int parity, int stopbits, int rs485_port, int rs485_pin)
 {
 	volatile uart_struct_t *u;
 	unsigned long clk = apb1clk;
@@ -131,9 +131,6 @@ void uart_open(int port, unsigned long speed, int datasize, int parity, int stop
 	u->datamask = 0xFF;
 	if (datasize == 7)
 		u->datamask = 0x7F;
-
-	pin_conf(rxd_port, rxd_pin, 0, PIN_MODE_INPUT, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_MEDIUM);
-	pin_conf(txd_port, txd_pin, 0, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_MEDIUM);
 
 	switch (port)
 	{

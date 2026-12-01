@@ -2,31 +2,19 @@
 #include <string.h>
 #include "board.h"
 
-#ifndef STM32F429_439xx
-int main(void)
-{
-	// No LTDC
-	for (;;);
-}
-
-#else
-
 #define SCREEN_WIDTH	640
 #define SCREEN_HEIGHT	480
 
-unsigned char *ram = (unsigned char *)0xC0000000u;
+#ifdef STM32F429_439xx
+unsigned char *vram = (unsigned char *)0xC0000000u;
 
 void sdram_configure_port(int port, int mask, int af, int type, int pull, int speed)
 {
 	int pin;
 
 	for (pin = 0; pin < 16; pin++)
-	{
 		if (mask & (1 << pin))
-		{
 			pin_conf(port, pin, af, PIN_MODE_AF, type, pull, speed);
-		}
-	}
 }
 
 void configure_gpios(void)
@@ -46,6 +34,11 @@ void configure_gpios(void)
 	// A10 - A12, BA0, BA1, CLK, CAS
 	sdram_configure_port(PORTG, (1 << 15) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0), 12, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_VERYHIGH);
 }
+#endif
+
+#ifdef STM32H7XX
+__attribute__((section(".axi_ram"))) unsigned char vram[SCREEN_WIDTH * SCREEN_HEIGHT] __attribute__((aligned(64)));
+#endif
 
 void set_color(unsigned char index, unsigned char r, unsigned char g, unsigned char b)
 {
@@ -99,7 +92,7 @@ void draw_pixel(int x, int y, int color)
 	if (x < 0 || y < 0 || x >= SCREEN_WIDTH || y >= SCREEN_HEIGHT)
 		return;
 
-	ram[x + y * SCREEN_WIDTH] = color;
+	vram[x + y * SCREEN_WIDTH] = color;
 }
 
 void draw_rect(int x, int y, int w, int h, int color)
@@ -115,12 +108,14 @@ int main(void)
 {
 	int x, y;
 
-	rcc_high_performance(XTAL_16MHZ);
+	rcc_high_performance(XTAL_8MHZ);
 
+#ifdef STM32F429_439xx
 	configure_gpios();
 
 	// CAS = 2, READ BURST, 16 bit, 4 banks, 13 rows, 9 cols
 	sdram_init(2, 1, 16, 4, 13, 9);
+#endif
 
 	pin_conf(PORTA, 8, 14, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_VERYHIGH); // R6
 	pin_conf(PORTG, 6, 14, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_VERYHIGH); // R7
@@ -140,7 +135,7 @@ int main(void)
 	pin_conf(PORTF, 10, 14, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_VERYHIGH); // DE
 	pin_conf(PORTG, 7, 14, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_VERYHIGH); // CLK
 
-	ltdc_init(&vga640x480x8, (unsigned int)ram);
+	ltdc_init(&vga640x480x8, (unsigned int)vram);
 
 	set_palette();
 
@@ -150,5 +145,3 @@ int main(void)
 
 	for (;;);
 }
-
-#endif

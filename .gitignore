@@ -1,0 +1,9 @@
+*.a
+*.bak
+*.bin
+*.d
+*.hex
+*.lib
+*.map
+*.o
+*.out

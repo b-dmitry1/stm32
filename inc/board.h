@@ -11,6 +11,10 @@
 #include "stm32f4xx.h"
 #endif
 
+#ifdef STM32H7XX
+#include "stm32h7xx.h"
+#endif
+
 #include "rcc.h"
 #include "gpio.h"
 #include "uart.h"

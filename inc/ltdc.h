@@ -1,7 +1,7 @@
 #ifndef LTDC_H
 #define LTDC_H
 
-#ifdef STM32F429_439xx
+#if defined(STM32F429_439xx) || defined(STM32H743xx) || defined(STM32H750xx) || defined(STM32H7B0xx)
 
 #define VMODE_HSYNC_HIGH	(1 << 31u)
 #define VMODE_VSYNC_HIGH	(1 << 30u)
@@ -34,6 +34,7 @@ typedef struct
 } videomode_t;
 
 extern const videomode_t vga640x480x8;
+extern const videomode_t vga800x480x8;
 
 #ifdef __cplusplus
 extern "C" {
