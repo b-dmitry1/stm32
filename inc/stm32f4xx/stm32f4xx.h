@@ -2647,6 +2647,10 @@ typedef struct
 #define  CAN_BTR_SJW                         ((uint32_t)0x03000000)        /*!<Resynchronization Jump Width */
 #define  CAN_BTR_LBKM                        ((uint32_t)0x40000000)        /*!<Loop Back Mode (Debug) */
 #define  CAN_BTR_SILM                        ((uint32_t)0x80000000)        /*!<Silent Mode */
+#define  CAN_BTR_BRP_Pos                     0
+#define  CAN_BTR_TS1_Pos                     16
+#define  CAN_BTR_TS2_Pos                     20
+#define  CAN_BTR_SJW_Pos                     24
 
 /*!<Mailbox registers */
 /******************  Bit definition for CAN_TI0R register  ********************/
@@ -2655,6 +2659,8 @@ typedef struct
 #define  CAN_TI0R_IDE                        ((uint32_t)0x00000004)        /*!<Identifier Extension */
 #define  CAN_TI0R_EXID                       ((uint32_t)0x001FFFF8)        /*!<Extended Identifier */
 #define  CAN_TI0R_STID                       ((uint32_t)0xFFE00000)        /*!<Standard Identifier or Extended Identifier */
+#define  CAN_TI0R_EXID_Pos                   3
+#define  CAN_TI0R_STID_Pos                   21
 
 /******************  Bit definition for CAN_TDT0R register  *******************/
 #define  CAN_TDT0R_DLC                       ((uint32_t)0x0000000F)        /*!<Data Length Code */
@@ -2726,6 +2732,8 @@ typedef struct
 #define  CAN_RI0R_IDE                        ((uint32_t)0x00000004)        /*!<Identifier Extension */
 #define  CAN_RI0R_EXID                       ((uint32_t)0x001FFFF8)        /*!<Extended Identifier */
 #define  CAN_RI0R_STID                       ((uint32_t)0xFFE00000)        /*!<Standard Identifier or Extended Identifier */
+#define  CAN_RI0R_EXID_Pos                   3
+#define  CAN_RI0R_STID_Pos                   21
 
 /*******************  Bit definition for CAN_RDT0R register  ******************/
 #define  CAN_RDT0R_DLC                       ((uint32_t)0x0000000F)        /*!<Data Length Code */
@@ -7131,6 +7139,8 @@ typedef struct
 
 #define LTDC_LxBFCR_BF2                     ((uint32_t)0x00000007)              /*!< Blending Factor 2 */
 #define LTDC_LxBFCR_BF1                     ((uint32_t)0x00000700)              /*!< Blending Factor 1 */
+#define LTDC_LxBFCR_BF1_Pos                 8
+#define LTDC_LxBFCR_BF2_Pos                 0
 
 /********************  Bit definition for LTDC_LxCFBAR register  **************/
 

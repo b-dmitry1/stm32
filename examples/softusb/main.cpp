@@ -1,5 +1,8 @@
 #include <stdio.h>
 #include "board.h"
+
+#ifdef STM32F4XX
+
 #include "softusb.h"
 
 #define RXD1		PORTA, 10
@@ -212,3 +215,12 @@ int main(void)
 		msleep(100);
 	}
 }
+
+#else
+
+int main(void)
+{
+	for (;;);
+}
+
+#endif

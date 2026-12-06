@@ -8,8 +8,6 @@ extern unsigned long _edata;
 extern unsigned long _sbss;
 extern unsigned long _ebss;
 
-extern void (*__ctors_begin[])(void);
-extern void (*__ctors_end[])(void);
 extern void (*__preinit_array_start[])(void);
 extern void (*__preinit_array_end[])(void);
 extern void (*__init_array_start[])(void);
@@ -47,11 +45,6 @@ void Reset_Handler(void)
 
 	/* Complete the initialization, call static constructors */
 	for (ctor = __preinit_array_start; ctor < __preinit_array_end; ++ctor)
-	{
-		(*ctor)();
-	}
-
-	for (ctor = __ctors_begin; ctor < __ctors_end; ++ctor)
 	{
 		(*ctor)();
 	}

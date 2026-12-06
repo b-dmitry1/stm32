@@ -3759,6 +3759,7 @@ typedef struct
 #define  ADC_CR2_EXTSEL_0                    ((uint32_t)0x00020000)        /*!< Bit 0 */
 #define  ADC_CR2_EXTSEL_1                    ((uint32_t)0x00040000)        /*!< Bit 1 */
 #define  ADC_CR2_EXTSEL_2                    ((uint32_t)0x00080000)        /*!< Bit 2 */
+#define  ADC_CR2_EXTSEL_Pos                  17
 
 #define  ADC_CR2_EXTTRIG                     ((uint32_t)0x00100000)        /*!< External Trigger Conversion mode for regular channels */
 #define  ADC_CR2_JSWSTART                    ((uint32_t)0x00200000)        /*!< Start Conversion of injected channels */
@@ -4304,6 +4305,7 @@ typedef struct
 #define  TIM_CCMR1_OC1M_0                    ((uint16_t)0x0010)            /*!< Bit 0 */
 #define  TIM_CCMR1_OC1M_1                    ((uint16_t)0x0020)            /*!< Bit 1 */
 #define  TIM_CCMR1_OC1M_2                    ((uint16_t)0x0040)            /*!< Bit 2 */
+#define  TIM_CCMR1_OC1M_Pos                  4
 
 #define  TIM_CCMR1_OC1CE                     ((uint16_t)0x0080)            /*!< Output Compare 1Clear Enable */
 
@@ -4318,6 +4320,7 @@ typedef struct
 #define  TIM_CCMR1_OC2M_0                    ((uint16_t)0x1000)            /*!< Bit 0 */
 #define  TIM_CCMR1_OC2M_1                    ((uint16_t)0x2000)            /*!< Bit 1 */
 #define  TIM_CCMR1_OC2M_2                    ((uint16_t)0x4000)            /*!< Bit 2 */
+#define  TIM_CCMR1_OC2M_Pos                  12
 
 #define  TIM_CCMR1_OC2CE                     ((uint16_t)0x8000)            /*!< Output Compare 2 Clear Enable */
 
@@ -4355,6 +4358,7 @@ typedef struct
 #define  TIM_CCMR2_OC3M_0                    ((uint16_t)0x0010)            /*!< Bit 0 */
 #define  TIM_CCMR2_OC3M_1                    ((uint16_t)0x0020)            /*!< Bit 1 */
 #define  TIM_CCMR2_OC3M_2                    ((uint16_t)0x0040)            /*!< Bit 2 */
+#define  TIM_CCMR2_OC3M_Pos                  4
 
 #define  TIM_CCMR2_OC3CE                     ((uint16_t)0x0080)            /*!< Output Compare 3 Clear Enable */
 
@@ -4369,6 +4373,7 @@ typedef struct
 #define  TIM_CCMR2_OC4M_0                    ((uint16_t)0x1000)            /*!< Bit 0 */
 #define  TIM_CCMR2_OC4M_1                    ((uint16_t)0x2000)            /*!< Bit 1 */
 #define  TIM_CCMR2_OC4M_2                    ((uint16_t)0x4000)            /*!< Bit 2 */
+#define  TIM_CCMR2_OC4M_Pos                  12
 
 #define  TIM_CCMR2_OC4CE                     ((uint16_t)0x8000)            /*!< Output Compare 4 Clear Enable */
 
@@ -6315,6 +6320,10 @@ typedef struct
 #define  CAN_BTR_SJW                         ((uint32_t)0x03000000)        /*!< Resynchronization Jump Width */
 #define  CAN_BTR_LBKM                        ((uint32_t)0x40000000)        /*!< Loop Back Mode (Debug) */
 #define  CAN_BTR_SILM                        ((uint32_t)0x80000000)        /*!< Silent Mode */
+#define  CAN_BTR_BRP_Pos                     0
+#define  CAN_BTR_TS1_Pos                     16
+#define  CAN_BTR_TS2_Pos                     20
+#define  CAN_BTR_SJW_Pos                     24
 
 /*!< Mailbox registers */
 /******************  Bit definition for CAN_TI0R register  ********************/
@@ -6323,6 +6332,8 @@ typedef struct
 #define  CAN_TI0R_IDE                        ((uint32_t)0x00000004)        /*!< Identifier Extension */
 #define  CAN_TI0R_EXID                       ((uint32_t)0x001FFFF8)        /*!< Extended Identifier */
 #define  CAN_TI0R_STID                       ((uint32_t)0xFFE00000)        /*!< Standard Identifier or Extended Identifier */
+#define  CAN_TI0R_EXID_Pos                   3
+#define  CAN_TI0R_STID_Pos                   21
 
 /******************  Bit definition for CAN_TDT0R register  *******************/
 #define  CAN_TDT0R_DLC                       ((uint32_t)0x0000000F)        /*!< Data Length Code */
@@ -6394,6 +6405,8 @@ typedef struct
 #define  CAN_RI0R_IDE                        ((uint32_t)0x00000004)        /*!< Identifier Extension */
 #define  CAN_RI0R_EXID                       ((uint32_t)0x001FFFF8)        /*!< Extended Identifier */
 #define  CAN_RI0R_STID                       ((uint32_t)0xFFE00000)        /*!< Standard Identifier or Extended Identifier */
+#define  CAN_RI0R_EXID_Pos                   3
+#define  CAN_RI0R_STID_Pos                   21
 
 /*******************  Bit definition for CAN_RDT0R register  ******************/
 #define  CAN_RDT0R_DLC                       ((uint32_t)0x0000000F)        /*!< Data Length Code */

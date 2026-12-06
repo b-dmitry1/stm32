@@ -21,6 +21,8 @@ void Reset_Handler(void)
 	unsigned long *src, *dst;
 	void (**ctor)(void);
 
+	SCB->VTOR = FLASH_BASE;
+
 	/* Copy the initialized data */
 	for (src = &_sidata, dst = &_sdata; dst < &_edata; )
 	{

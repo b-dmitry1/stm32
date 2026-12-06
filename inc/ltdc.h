@@ -40,8 +40,11 @@ extern const videomode_t vga800x480x8;
 extern "C" {
 #endif
 
-void ltdc_set_palette_reg(int index, int rgb);
+void ltdc_set_palette_reg(int index, unsigned int rgb);
 void ltdc_init(const videomode_t *mode, unsigned int base_address);
+void ltdc_set_palette(const unsigned int *palette, int count);
+void ltdc_layer2_set_image(unsigned int image_addr, unsigned int width, unsigned int height, unsigned int transparent_rgb);
+void ltdc_layer2_move(int x, int y, int visible);
 
 #ifdef __cplusplus
 }

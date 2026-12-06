@@ -1,7 +1,7 @@
 @echo off
 
 rem Set your CPU name here
-set "cpu=f401"
+set "cpu=h7b0"
 
 
 echo Target CPU: "%cpu%"

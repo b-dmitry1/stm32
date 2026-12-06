@@ -2,6 +2,8 @@
 #include <string.h>
 #include "board.h"
 
+#if defined(STM32F429_439xx) || defined(STM32H7XX)
+
 #define SCREEN_WIDTH	640
 #define SCREEN_HEIGHT	480
 
@@ -114,7 +116,7 @@ int main(void)
 	configure_gpios();
 
 	// CAS = 2, READ BURST, 16 bit, 4 banks, 13 rows, 9 cols
-	sdram_init(2, 1, 16, 4, 13, 9);
+	sdram_init_bank(1, 2, 1, 16, 4, 13, 9);
 #endif
 
 	pin_conf(PORTA, 8, 14, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_VERYHIGH); // R6
@@ -145,3 +147,12 @@ int main(void)
 
 	for (;;);
 }
+
+#else
+
+int main(void)
+{
+	for (;;);
+}
+
+#endif

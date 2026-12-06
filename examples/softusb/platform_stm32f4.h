@@ -1,5 +1,7 @@
 #pragma once
 
+#ifdef STM32F4XX
+
 #include "stm32f4xx.h"
 
 // Free-running timer 1.5 MHz
@@ -58,3 +60,5 @@
 	unsigned int _p;	\
 	unsigned int _z;	\
 	volatile unsigned int *_bssr
+
+#endif

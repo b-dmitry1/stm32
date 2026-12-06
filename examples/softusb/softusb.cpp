@@ -1,5 +1,6 @@
-#include "softusb.h"
+#ifdef STM32F4XX
 
+#include "softusb.h"
 
 /////////////////////////////////////////////////////////////////////////
 // Consts
@@ -1152,3 +1153,5 @@ void SoftUsb::process_work()
 		return;
 	}
 }
+
+#endif

@@ -4,75 +4,70 @@ MEMORY
 	ram (rwx) : ORIGIN = 0x20000000, LENGTH = 20K
 }
 
-SECTIONS 
-{	
-	. = ORIGIN(rom);
-	.text : 
-	{ 
-		KEEP(*(.isr_vector .isr_vector.*)) 
-		*(.text .text.* .gnu.linkonce.t.*) 		  
+_estack = ORIGIN(ram) + LENGTH(ram);
+
+SECTIONS
+{
+	.text :
+	{
+		KEEP(*(.isr_vector .isr_vector.*))
+		*(.text .text.* .gnu.linkonce.t.*)
 		*(.glue_7t)
-		*(.glue_7)						
-		*(.rodata .rodata* .gnu.linkonce.r.*)								  
+		*(.glue_7)
+		*(.rodata .rodata* .gnu.linkonce.r.*)
+		. = ALIGN(4);
 	} > rom
-	
-	.ARM.extab : 
+
+	.ARM.extab :
 	{
 		*(.ARM.extab* .gnu.linkonce.armextab.*)
 	} > rom
 
-	__exidx_start = .;
 	.ARM.exidx :
 	{
+		__exidx_start = .;
 		*(.ARM.exidx* .gnu.linkonce.armexidx.*)
+		__exidx_end = .;
 	} > rom
-	__exidx_end = .;
 
-	. = ALIGN(4); 
+	.init_array :
+	{
+		. = ALIGN(4);
+		PROVIDE_HIDDEN (__preinit_array_start = .);
+		KEEP (*(.preinit_array*))
+		PROVIDE_HIDDEN (__preinit_array_end = .);
+
+		PROVIDE_HIDDEN (__init_array_start = .);
+		KEEP (*(SORT_BY_INIT_PRIORITY(.init_array.*) SORT_BY_INIT_PRIORITY(.ctors.*)))
+		KEEP (*(.init_array .ctors))
+		PROVIDE_HIDDEN (__init_array_end = .);
+		. = ALIGN(4);
+	} > rom
+
+	. = ALIGN(4);
 	_etext = .;
-	_sidata = .; 
+
+	_sidata = LOADADDR(.data);
 
 	.data :
 	{
-		PROVIDE (_sdata = .); 
-		*(.data .data.*) 
-	        . = ALIGN(8);
-        	PROVIDE (__ctors_begin = .);
-	        KEEP (*(SORT(.ctors*)))
-        	KEEP (*(.ctors))
-	        PROVIDE (__ctors_end = .);
-        	PROVIDE (__preinit_array_start = .);
-	        KEEP (*(SORT(.preinit_array.*)))
-        	KEEP (*(.preinit_array))
-	        PROVIDE (__preinit_array_end = .);
-        	PROVIDE (__init_array_start = .);
-	        KEEP (*(SORT(.init_array.*)))
-        	KEEP (*(.init_array))
-	        PROVIDE (__init_array_end = .);
-		. = ALIGN(4); 
+		. = ALIGN(4);
+		PROVIDE (_sdata = .);
+		*(.data .data.* .gnu.linkonce.d.*)
+		. = ALIGN(4);
 		PROVIDE (_edata = .);
-	} >ram AT >rom
+	} > ram AT > rom
 
-	.bss (NOLOAD) : 
+	.bss (NOLOAD) :
 	{
-		PROVIDE(_sbss = .); 
-		*(.bss .bss.*) 
-		*(COMMON) 
-		. = ALIGN(4); 
-		PROVIDE(_ebss = .); 
+		. = ALIGN(4);
+		PROVIDE(_sbss = .);
+		*(.bss .bss.* .gnu.linkonce.b.*)
+		*(COMMON)
+		. = ALIGN(4);
+		PROVIDE(_ebss = .);
 	} > ram
 
-	.stack (NOLOAD):
-	{
-		. = ALIGN(8);
-		*(.stack .stack.*)
-	} > ram
-
-	.heap (NOLOAD):
-	{
-		*(.heap .heap.*)
-	} > ram
-	
-	. = ALIGN(4); 
-	_end = . ;
-}
+	. = ALIGN(4);
+	_end = .;
+}

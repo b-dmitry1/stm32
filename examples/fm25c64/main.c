@@ -12,8 +12,6 @@
 #define SPI_MOSI	PORTB, 15
 #define SPI_SCK		PORTB, 13
 
-spi_t spi;
-
 void fram_dump(int address)
 {
 	int i, j;
@@ -25,19 +23,15 @@ void fram_dump(int address)
 	{
 		printf("%04X  ", address + i);
 
-		fm25_read(&spi, address + i, buffer, 16);
+		fm25_read(2, SPI_CS, address + i, buffer, 16);
 
 		for (j = 0; j < 16; j++)
-		{
 			printf("%.2X ", buffer[j]);
-		}
 
 		printf(" ");
 
 		for (j = 0; j < 16; j++)
-		{
 			printf("%c", buffer[j] >= 32 ? buffer[j] : '.');
-		}
 
 		printf("\n");
 	}
@@ -55,6 +49,14 @@ int main(void)
 	pin_conf(RXD1, 7, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_HIGH);
 #endif
 
+	pin_conf_output(SPI_CS);
+	pin_high(SPI_CS);
+	pin_conf(SPI_MOSI, 5, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
+	pin_conf(SPI_MISO, 5, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_UP,    PIN_SPEED_HIGH);
+	pin_conf(SPI_SCK,  5, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
+
+	spi_open(2, 5000000, 1);
+
 	uart_open(1, 115200, 8, NOPARITY, ONESTOPBIT, NO485);
 
 	// Disable I/O buffering
@@ -65,16 +67,14 @@ int main(void)
 	/* Print system clock values */
 	printf("\n\n\nCLK = %d, AHB = %d, APB1 = %d, APB2 = %d\n", sysclk, ahbclk, apb1clk, apb2clk);
 
-	fm25_init(&spi, SPI_PORT, SPI_MISO, SPI_MOSI, SPI_SCK, SPI_CS);
-
 	printf("\nWriting \"Test1234567890abcdefghij\" to FRAM address 5: ");
-	fm25_write(&spi, 5, "Test1234567890abcdefghij", 24);
+	fm25_write(2, SPI_CS, 5, "Test1234567890abcdefghij", 24);
 
 	printf("\nRead: ");
 	fram_dump(0);
 
 	printf("\nWriting \"9876543210fedcbaTestTest\" to FRAM address 5: ");
-	fm25_write(&spi, 5, "9876543210fedcbaTestTest", 24);
+	fm25_write(2, SPI_CS, 5, "9876543210fedcbaTestTest", 24);
 
 	printf("\nRead: ");
 	fram_dump(0);
