@@ -3,26 +3,31 @@
 
 #include "config.h"
 
-#ifdef STM32F1XX
+#ifdef STM32F1
 #include "stm32f10x.h"
 #endif
 
-#ifdef STM32F4XX
+#ifdef STM32F4
 #include "stm32f4xx.h"
 #endif
 
-#ifdef STM32H7XX
+#ifdef STM32H7
 #include "stm32h7xx.h"
 #endif
 
-#include "rcc.h"
+#include "adc.h"
+#include "can.h"
+#include "dac.h"
+#include "flash.h"
 #include "gpio.h"
-#include "uart.h"
+#include "i2c.h"
+#include "ltdc.h"
+#include "mpu.h"
+#include "rcc.h"
+#include "sdram.h"
 #include "spi.h"
 #include "timer.h"
-#include "flash.h"
-#include "ltdc.h"
-#include "sdram.h"
+#include "uart.h"
 
 #define WEAK __attribute__ ((weak))
 #define PACKED	__attribute__((__packed__))

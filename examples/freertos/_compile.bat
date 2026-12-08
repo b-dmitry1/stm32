@@ -1,12 +1,1 @@
-@echo off
-
-rem Set your CPU name here
-if "%cpu%"=="" set "cpu=h7b0"
-
-rem Set to 1 if you need FreeRTOS
-set "freertos=1"
-
-for %%I in (.) do set "d=%%~nxI"
-cd ..
-call compile_%cpu%.bat %d%
-cd %d%
+@call ..\..\build.bat MCU=h7b0 USE_RTOS=1

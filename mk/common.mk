@@ -1,0 +1,62 @@
+include $(LIB_ROOT)/mk/targets.mk
+
+PREFIX  ?= arm-none-eabi-
+CC      := $(PREFIX)gcc
+CXX     := $(PREFIX)g++
+OBJCOPY := $(PREFIX)objcopy
+SIZE    := $(PREFIX)size
+
+#BUILD_DIR := build/$(MCU)
+BUILD_DIR := bin
+#OBJ_DIR   := $(BUILD_DIR)/obj
+OBJ_DIR   := bin
+
+LOCAL_SRCS := $(wildcard *.c *.cpp)
+HAL_SRCS   := $(wildcard $(LIB_ROOT)/src/common/*.c) \
+              $(wildcard $(LIB_ROOT)/src/$(FAMILY)/*.c)
+
+INC_DIRS := -I. -I$(LIB_ROOT)/inc -I$(LIB_ROOT)/inc/cmsis
+
+ifeq ($(USE_RTOS),1)
+  HAL_SRCS += $(wildcard $(LIB_ROOT)/third_party/FreeRTOS/*.c) \
+              $(wildcard $(LIB_ROOT)/third_party/FreeRTOS/portable/GCC/$(RTOS_PORT)/*.c) \
+              $(LIB_ROOT)/third_party/FreeRTOS/portable/MemMang/heap_4.c
+  INC_DIRS += -I$(LIB_ROOT)/third_party/FreeRTOS/include \
+              -I$(LIB_ROOT)/third_party/FreeRTOS/portable/GCC/$(RTOS_PORT)
+  DEFINES  += -DUSE_FREERTOS
+endif
+
+ALL_SRCS := $(LOCAL_SRCS) $(HAL_SRCS)
+
+VPATH := $(sort $(dir $(ALL_SRCS)))
+
+OBJS := $(addprefix $(OBJ_DIR)/, $(addsuffix .o, $(basename $(notdir $(ALL_SRCS)))))
+
+CFLAGS   := $(CPU_FLAGS) $(DEFINES) $(INC_DIRS) -O2 -g -Wall -ffunction-sections -fdata-sections
+CXXFLAGS := $(CFLAGS) -fno-exceptions -fno-rtti -fno-use-cxa-atexit
+LDFLAGS  := $(CPU_FLAGS) -T$(LD_SCRIPT) -Wl,--gc-sections -Wl,-Map=$(BUILD_DIR)/$(TARGET).map --specs=nano.specs
+
+all: $(BUILD_DIR)/$(TARGET).bin
+
+$(OBJ_DIR)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -s -c $< -o $@
+
+$(OBJ_DIR)/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -s -c $< -o $@
+
+$(BUILD_DIR)/$(TARGET).elf: $(OBJS)
+	$(CXX) $(OBJS) $(LDFLAGS) -s -o $@
+	$(SIZE) $@
+
+$(BUILD_DIR)/$(TARGET).bin: $(BUILD_DIR)/$(TARGET).elf
+	$(OBJCOPY) -O binary $< $@
+
+clean:
+	rm -rf build
+
+.PHONY: all clean
+
+.SILENT:
+MAKEFLAGS += --no-print-directory
