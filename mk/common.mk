@@ -36,7 +36,7 @@ CFLAGS   := $(CPU_FLAGS) $(DEFINES) $(INC_DIRS) -O2 -g -Wall -ffunction-sections
 CXXFLAGS := $(CFLAGS) -fno-exceptions -fno-rtti -fno-use-cxa-atexit
 LDFLAGS  := $(CPU_FLAGS) -T$(LD_SCRIPT) -Wl,--gc-sections -Wl,-Map=$(BUILD_DIR)/$(TARGET).map --specs=nano.specs
 
-all: $(BUILD_DIR)/$(TARGET).bin
+all: $(BUILD_DIR)/firmware.bin $(BUILD_DIR)/firmware.hex
 
 $(OBJ_DIR)/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -46,12 +46,15 @@ $(OBJ_DIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -s -c $< -o $@
 
-$(BUILD_DIR)/$(TARGET).elf: $(OBJS)
+$(BUILD_DIR)/firmware.elf: $(OBJS)
 	$(CXX) $(OBJS) $(LDFLAGS) -s -o $@
 	$(SIZE) $@
 
-$(BUILD_DIR)/$(TARGET).bin: $(BUILD_DIR)/$(TARGET).elf
+$(BUILD_DIR)/firmware.bin: $(BUILD_DIR)/firmware.elf
 	$(OBJCOPY) -O binary $< $@
+
+$(BUILD_DIR)/firmware.hex: $(BUILD_DIR)/firmware.elf
+	$(OBJCOPY) -O ihex $< $@
 
 clean:
 	rm -rf build

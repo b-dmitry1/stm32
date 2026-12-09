@@ -27,7 +27,7 @@ This ensures reproducible builds and eliminates the need to track down the appro
 
 ### Debian-like systems
 
-    sudo apt install docker.io
+    sudo apt install docker.io openocd
     
 ### Windows
 
@@ -52,4 +52,13 @@ On Linux, cd to a project's directory (where "Makefile" located) and type
 
 ## Flashing
 
-Under construction
+On a Linux hosts:
+
+* openocd 0.11 is required to flash stm32h7xx.
+* openocd 0.10 is ok for the others.
+* Select your MCU model in a "_write.sh" file and execute it.
+
+On a Windows hosts:
+
+* STM32_Programmer_CLI is a fast and simple way to flash stm32 chips.
+* "_write.bat" file may be used to flash firmware.

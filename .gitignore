@@ -2,6 +2,7 @@
 *.bak
 *.bin
 *.d
+*.elf
 *.hex
 *.lib
 *.map

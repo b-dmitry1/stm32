@@ -1,3 +1,6 @@
 #!/bin/bash
 
-openocd -f ../stm32f103.cfg -c "program bin/a.bin reset run exit 0x08000000"
+openocd -f interface/stlink.cfg -f target/stm32h7x.cfg \
+  -c "adapter speed 240" \
+  -c "reset_config none" \
+  -c "program bin/firmware.elf verify reset exit"
