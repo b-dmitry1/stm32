@@ -1,5 +1,14 @@
 #include "spi.h"
 
+#define DMA_REQUEST_SPI1_RX  37U
+#define DMA_REQUEST_SPI1_TX  38U
+#define DMA_REQUEST_SPI2_RX  39U
+#define DMA_REQUEST_SPI2_TX  40U
+#define DMA_REQUEST_SPI3_RX  61U
+#define DMA_REQUEST_SPI3_TX  62U
+#define DMA_REQUEST_SPI4_RX  83U
+#define DMA_REQUEST_SPI4_TX  84U
+
 typedef struct
 {
 	SPI_TypeDef* spi;
@@ -17,10 +26,10 @@ typedef struct
 static const spi_hw_desc_t spi_hw[5] =
 {
 	{ 0, 0, 0, 0, 0, (IRQn_Type)0, 0, 0, 0, 0 },
-	{ SPI1, &RCC->APB2ENR,  RCC_APB2ENR_SPI1EN,  DMA1_Stream0, DMA1_Stream1, DMA1_Stream0_IRQn, 37, 38, 0, 1 },
-	{ SPI2, &RCC->APB1LENR, RCC_APB1LENR_SPI2EN, DMA1_Stream2, DMA1_Stream3, DMA1_Stream2_IRQn, 39, 40, 2, 3 },
-	{ SPI3, &RCC->APB1LENR, RCC_APB1LENR_SPI3EN, DMA1_Stream4, DMA1_Stream5, DMA1_Stream4_IRQn, 61, 62, 4, 5 },
-	{ SPI4, &RCC->APB2ENR,  RCC_APB2ENR_SPI4EN,  DMA1_Stream6, DMA1_Stream7, DMA1_Stream6_IRQn, 83, 84, 6, 7 },
+	{ SPI1, &RCC->APB2ENR,  RCC_APB2ENR_SPI1EN,  DMA1_Stream0, DMA1_Stream1, DMA1_Stream0_IRQn, DMA_REQUEST_SPI1_RX, DMA_REQUEST_SPI1_TX, 0, 1 },
+	{ SPI2, &RCC->APB1LENR, RCC_APB1LENR_SPI2EN, DMA1_Stream2, DMA1_Stream3, DMA1_Stream2_IRQn, DMA_REQUEST_SPI2_RX, DMA_REQUEST_SPI2_TX, 2, 3 },
+	{ SPI3, &RCC->APB1LENR, RCC_APB1LENR_SPI3EN, DMA1_Stream4, DMA1_Stream5, DMA1_Stream4_IRQn, DMA_REQUEST_SPI3_RX, DMA_REQUEST_SPI3_TX, 4, 5 },
+	{ SPI4, &RCC->APB2ENR,  RCC_APB2ENR_SPI4EN,  DMA1_Stream6, DMA1_Stream7, DMA1_Stream6_IRQn, DMA_REQUEST_SPI4_RX, DMA_REQUEST_SPI4_TX, 6, 7 },
 };
 
 typedef enum
@@ -43,8 +52,8 @@ typedef struct
 } spi_ctx_t;
 
 static spi_ctx_t spi_ctx[5];
-static uint8_t dummy_tx = 0xFF;
-static uint8_t dummy_rx;
+__attribute__((section(".axi_ram"))) static uint8_t dummy_tx = 0xFF;
+__attribute__((section(".axi_ram"))) static uint8_t dummy_rx;
 
 static inline void dma1_clear_flags(uint8_t stream_idx)
 {
@@ -84,19 +93,22 @@ static void spi_dcache_invalidate(void* addr, uint32_t len)
 	SCB_InvalidateDCache_by_Addr((uint32_t*)start, (int32_t)(end - start));
 }
 
-static void spi_start_dma_phase(int port, const void* tx, void* rx, uint32_t len)
+static void spi_start_dma_phase(int port, const void *tx, void *rx, uint32_t len)
 {
-	const spi_hw_desc_t* hw = &spi_hw[port];
-	SPI_TypeDef* spi = hw->spi;
-	DMA_Stream_TypeDef* s_rx = hw->dma_rx;
-	DMA_Stream_TypeDef* s_tx = hw->dma_tx;
+	const spi_hw_desc_t *hw = &spi_hw[port];
+	SPI_TypeDef *spi = hw->spi;
+	DMA_Stream_TypeDef *s_rx = hw->dma_rx;
+	DMA_Stream_TypeDef *s_tx = hw->dma_tx;
 
-	s_rx->CR &= ~DMA_SxCR_EN;
-	s_tx->CR &= ~DMA_SxCR_EN;
+	s_rx->CR = 0;
+	s_tx->CR = 0;
 	while ((s_rx->CR & DMA_SxCR_EN) || (s_tx->CR & DMA_SxCR_EN));
+	s_rx->FCR = 0;
+	s_tx->FCR = 0;
 
-	spi->CR1 &= ~SPI_CR1_SPE;
+	spi->CR1 = SPI_CR1_SSI;
 	spi->CFG1 &= ~(SPI_CFG1_TXDMAEN | SPI_CFG1_RXDMAEN);
+	spi->CR2 = 0;
 	spi->IFCR = 0xFFFFFFFFUL;
 
 	dma1_clear_flags(hw->dma_rx_stream_idx);
@@ -125,33 +137,33 @@ static void spi_start_dma_phase(int port, const void* tx, void* rx, uint32_t len
 	else
 	{
 		dummy_tx = 0xFF;
+		spi_dcache_clean(&dummy_tx, 1);
 		s_tx->M0AR = (uint32_t)&dummy_tx;
 		s_tx->CR = DMA_SxCR_DIR_0 | DMA_SxCR_PL_0;
 	}
 	s_tx->NDTR = len;
 
+	spi->CFG1 |= SPI_CFG1_RXDMAEN | SPI_CFG1_TXDMAEN;
+	spi->CR1 = SPI_CR1_SSI | SPI_CR1_SPE;
+
 	s_rx->CR |= DMA_SxCR_EN;
 	s_tx->CR |= DMA_SxCR_EN;
 
-	spi->CR2 = 0;
-	spi->CFG1 |= SPI_CFG1_RXDMAEN | SPI_CFG1_TXDMAEN;
-	spi->CR1 |= SPI_CR1_SPE;
-	spi->CR1 |= SPI_CR1_CSTART;
+	spi->CR1 = SPI_CR1_SSI | SPI_CR1_SPE | SPI_CR1_CSTART;
 }
 
 static void spi_dma_rx_irq(int port)
 {
-	const spi_hw_desc_t* hw = &spi_hw[port];
-	spi_ctx_t* ctx = &spi_ctx[port];
-	SPI_TypeDef* spi = hw->spi;
+	const spi_hw_desc_t *hw = &spi_hw[port];
+	spi_ctx_t *ctx = &spi_ctx[port];
+	SPI_TypeDef *spi = hw->spi;
 
 	dma1_clear_flags(hw->dma_rx_stream_idx);
 	dma1_clear_flags(hw->dma_tx_stream_idx);
 
-	while ((spi->SR & SPI_SR_TXC) == 0 && (spi->SR & SPI_SR_RXWNE));
-
-	spi->CR1 &= ~SPI_CR1_SPE;
+	spi->CR1 = SPI_CR1_SSI;
 	spi->CFG1 &= ~(SPI_CFG1_TXDMAEN | SPI_CFG1_RXDMAEN);
+	spi->IFCR = 0xFFFFFFFFUL;
 
 	if (ctx->state == SPI_STATE_DMA_TX && ctx->rx_buf != 0 && ctx->rx_len > 0)
 	{
@@ -194,10 +206,16 @@ void spi_open(int port, uint32_t speed_hz, int msb_first)
 	uint32_t src_clk = 64000000UL;
 	if (port <= 3)
 	{
+		RCC->CR |= RCC_CR_HSION;
+		while ((RCC->CR & RCC_CR_HSIRDY) == 0U);
+
 #ifdef STM32H7B0xx
-		RCC->CDCCIP1R = (RCC->CDCCIP1R & ~RCC_CDCCIP1R_SPI123SEL) | (4UL << RCC_CDCCIP1R_SPI123SEL_Pos);
+		RCC->CDCCIP1R = (RCC->CDCCIP1R & ~(RCC_CDCCIP1R_SPI123SEL | RCC_CDCCIPR_CKPERSEL))
+		              | (4UL << RCC_CDCCIP1R_SPI123SEL_Pos); // SPI123SEL = PER_CK (HSI 64 MHz)
 #else
-		RCC->D2CCIP1R = (RCC->D2CCIP1R & ~RCC_D2CCIP1R_SPI123SEL) | (4UL << RCC_D2CCIP1R_SPI123SEL_Pos);
+		RCC->D1CCIPR  = (RCC->D1CCIPR & ~RCC_D1CCIPR_CKPERSEL); // CKPERSEL = HSI (64 MHz)
+		RCC->D2CCIP1R = (RCC->D2CCIP1R & ~RCC_D2CCIP1R_SPI123SEL)
+		              | (4UL << RCC_D2CCIP1R_SPI123SEL_Pos); // SPI123SEL = PER_CK
 #endif
 	}
 	else
@@ -208,7 +226,9 @@ void spi_open(int port, uint32_t speed_hz, int msb_first)
 	*hw->rcc_reg |= hw->rcc_mask;
 	(void)*hw->rcc_reg;
 
-	spi->CR1 = 0;
+	spi->CR1 = SPI_CR1_SSI;
+	spi->CFG1 = 0;
+	spi->CFG2 = 0;
 
 	uint32_t mbr = 0;
 	uint32_t div = 2;
@@ -240,7 +260,7 @@ void spi_close(int port)
 	if (port < 1 || port > 4)
 		return;
 	NVIC_DisableIRQ(spi_hw[port].dma_rx_irqn);
-	spi_hw[port].spi->CR1 = 0;
+	spi_hw[port].spi->CR1 = SPI_CR1_SSI;
 	spi_ctx[port].state = SPI_STATE_IDLE;
 }
 
@@ -256,12 +276,13 @@ static void spi_polling_bytes(SPI_TypeDef* spi, const uint8_t* tx, uint8_t* rx, 
 	if (len == 0)
 		return;
 
-	spi->CR1 &= ~SPI_CR1_SPE;
+	spi->CR1 = SPI_CR1_SSI;
 	spi->CFG1 &= ~(SPI_CFG1_TXDMAEN | SPI_CFG1_RXDMAEN);
 	spi->CR2 = (len & SPI_CR2_TSIZE_Msk);
 	spi->IFCR = 0xFFFFFFFFUL;
-	spi->CR1 |= SPI_CR1_SPE;
-	spi->CR1 |= SPI_CR1_CSTART;
+
+	spi->CR1 = SPI_CR1_SSI | SPI_CR1_SPE;
+	spi->CR1 = SPI_CR1_SSI | SPI_CR1_SPE | SPI_CR1_CSTART;
 
 	for (uint32_t i = 0; i < len; i++)
 	{
@@ -276,7 +297,7 @@ static void spi_polling_bytes(SPI_TypeDef* spi, const uint8_t* tx, uint8_t* rx, 
 
 	while (!(spi->SR & SPI_SR_EOT));
 	spi->IFCR = SPI_IFCR_EOTC | SPI_IFCR_TXTFC;
-	spi->CR1 &= ~SPI_CR1_SPE;
+	spi->CR1 = SPI_CR1_SSI;
 }
 
 void spi_transfer(int port,
@@ -307,6 +328,7 @@ void spi_transfer(int port,
 	if (!use_dma)
 	{
 		SPI_TypeDef* spi = spi_hw[port].spi;
+
 		if (tx_buf && tx_len > 0)
 			spi_polling_bytes(spi, (const uint8_t*)tx_buf, 0, tx_len);
 		if (rx_buf && rx_len > 0)
@@ -316,6 +338,7 @@ void spi_transfer(int port,
 			pin_high(cs_port, cs_pin);
 		if (cb)
 			cb();
+
 		return;
 	}
 
