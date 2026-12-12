@@ -26,6 +26,12 @@ ifeq ($(USE_RTOS),1)
   DEFINES  += -DUSE_FREERTOS
 endif
 
+ifeq ($(USE_FATFS),1)
+  HAL_SRCS += $(wildcard $(LIB_ROOT)/third_party/ff16/source/*.c)
+  INC_DIRS += -I$(LIB_ROOT)/third_party/ff16/source
+  DEFINES  += -DUSE_FATFS
+endif
+
 ALL_SRCS := $(LOCAL_SRCS) $(HAL_SRCS)
 
 VPATH := $(sort $(dir $(ALL_SRCS)))
@@ -57,7 +63,7 @@ $(BUILD_DIR)/firmware.hex: $(BUILD_DIR)/firmware.elf
 	$(OBJCOPY) -O ihex $< $@
 
 clean:
-	rm -rf build
+	rm -rf bin
 
 .PHONY: all clean
 
