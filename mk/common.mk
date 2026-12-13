@@ -32,7 +32,13 @@ ifeq ($(USE_FATFS),1)
   DEFINES  += -DUSE_FATFS
 endif
 
-ALL_SRCS := $(LOCAL_SRCS) $(HAL_SRCS)
+HAL ?= 1
+
+ifeq ($(HAL),1)
+  ALL_SRCS := $(LOCAL_SRCS) $(HAL_SRCS)
+else
+  ALL_SRCS := $(LOCAL_SRCS)
+endif
 
 VPATH := $(sort $(dir $(ALL_SRCS)))
 
