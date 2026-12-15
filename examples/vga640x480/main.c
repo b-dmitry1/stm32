@@ -2,7 +2,7 @@
 #include <string.h>
 #include "board.h"
 
-#if defined(STM32F429_439xx) || defined(STM32H7XX)
+#if defined(STM32F429_439xx) || defined(STM32H7)
 
 #define SCREEN_WIDTH	640
 #define SCREEN_HEIGHT	480
@@ -38,7 +38,7 @@ void configure_gpios(void)
 }
 #endif
 
-#ifdef STM32H7XX
+#ifdef STM32H7
 __attribute__((section(".axi_ram"))) unsigned char vram[SCREEN_WIDTH * SCREEN_HEIGHT] __attribute__((aligned(64)));
 #endif
 

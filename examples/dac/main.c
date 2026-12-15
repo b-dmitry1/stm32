@@ -10,7 +10,7 @@ int main(void)
 	int value = 0;
 	rcc_high_performance(XTAL_8MHZ);
 
-#ifdef STM32F1XX
+#ifdef STM32F1
 	pin_conf(TXD1, 0, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_MEDIUM);
 	pin_conf(RXD1, 0, PIN_MODE_INPUT, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_MEDIUM);
 #else
