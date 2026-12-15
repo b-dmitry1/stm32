@@ -46,7 +46,7 @@ OBJS := $(addprefix $(OBJ_DIR)/, $(addsuffix .o, $(basename $(notdir $(ALL_SRCS)
 
 CFLAGS   := $(CPU_FLAGS) $(DEFINES) $(INC_DIRS) -O2 -g -Wall -ffunction-sections -fdata-sections
 CXXFLAGS := $(CFLAGS) -fno-exceptions -fno-rtti -fno-use-cxa-atexit
-LDFLAGS  := $(CPU_FLAGS) -T$(LD_SCRIPT) -Wl,--gc-sections -Wl,-Map=$(BUILD_DIR)/$(TARGET).map --specs=nano.specs
+LDFLAGS  := $(CPU_FLAGS) -T$(LD_SCRIPT) -Wl,--gc-sections -Wl,-Map=$(BUILD_DIR)/firmware.map --specs=nano.specs
 
 all: $(BUILD_DIR)/firmware.bin $(BUILD_DIR)/firmware.hex
 

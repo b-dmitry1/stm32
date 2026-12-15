@@ -1,5 +1,4 @@
-LIB_ROOT ?= ../..
-TARGET   ?= fm25c64
+LIB_ROOT ?= /libstm32
 MCU      ?= h7b0
 USE_RTOS ?= 0
 
