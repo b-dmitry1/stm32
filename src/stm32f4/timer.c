@@ -16,7 +16,7 @@ static TIM_TypeDef *tim_regs(int number)
 
 static void timer_irq(int number)
 {
-	if (&timer_callbacks[number] != 0)
+	if (timer_callbacks[number] != 0)
 		timer_callbacks[number]();
 }
 
