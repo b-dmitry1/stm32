@@ -1,4 +1,3 @@
-#include "stm32f4xx.h"
 #include "board.h"
 
 static void (*timer_callbacks[10])(void) = { 0 };

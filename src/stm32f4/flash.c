@@ -1,4 +1,3 @@
-#include "stm32f4xx.h"
 #include "board.h"
 
 #define FLASH_KEY1      0x45670123

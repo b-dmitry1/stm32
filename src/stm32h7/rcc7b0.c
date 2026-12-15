@@ -2,7 +2,6 @@
 
 #include <stdint.h>
 #include <string.h>
-#include "stm32h7xx.h"
 #include "board.h"
 
 #define HSI_FREQ	64000000

@@ -18,10 +18,10 @@ void dac_open(int channel)
 	if (channel != 1 && channel != 2)
 		return;
 
-#if defined(STM32F1XX) || defined(STM32F4XX)
+#if defined(STM32F1) || defined(STM32F4)
 	RCC->APB1ENR |= RCC_APB1ENR_DACEN;
 	(void)RCC->APB1ENR;
-#elif defined(STM32H7XX)
+#elif defined(STM32H7)
 	RCC->APB1LENR |= RCC_APB1LENR_DAC12EN;
 	(void)RCC->APB1LENR;
 #endif
@@ -31,7 +31,7 @@ void dac_open(int channel)
 
 	if (channel == 1)
 	{
-#if defined(STM32H7XX)
+#if defined(STM32H7)
 		DAC1->MCR &= ~DAC_MCR_MODE1;
 #endif
 		DAC1->CR &= ~(DAC_CR_EN1 | DAC_CR_TEN1 | DAC_CR_WAVE1);
@@ -43,7 +43,7 @@ void dac_open(int channel)
 	}
 	else
 	{
-#if defined(STM32H7XX)
+#if defined(STM32H7)
 		DAC1->MCR &= ~DAC_MCR_MODE2;
 #endif
 		DAC1->CR &= ~(DAC_CR_EN2 | DAC_CR_TEN2 | DAC_CR_WAVE2);

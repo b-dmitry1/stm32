@@ -22,7 +22,7 @@ void adc_open(int adc_num)
 	if (!adc)
 		return;
 
-#if defined(STM32F1XX)
+#if defined(STM32F1)
 	if (adc_num == 1)
 		RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;
 #ifdef RCC_APB2ENR_ADC2EN
@@ -43,7 +43,7 @@ void adc_open(int adc_num)
 
 	adc->CR2 |= ADC_CR2_EXTTRIG | (7UL << ADC_CR2_EXTSEL_Pos);
 
-#elif defined(STM32F4XX)
+#elif defined(STM32F4)
 	if (adc_num == 1)
 		RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;
 #ifdef RCC_APB2ENR_ADC2EN
@@ -58,7 +58,7 @@ void adc_open(int adc_num)
 	adc->CR2 = ADC_CR2_ADON;
 	adc_delay_us(100);
 
-#elif defined(STM32H7XX)
+#elif defined(STM32H7)
 #ifdef STM32H7B0xx
 	RCC->CDCCIPR = (RCC->CDCCIPR & ~RCC_CDCCIPR_ADCSEL) | (2UL << RCC_CDCCIPR_ADCSEL_Pos);
 	RCC->AHB1ENR |= RCC_AHB1ENR_ADC12EN;
@@ -103,7 +103,7 @@ void adc_close(int adc_num)
 	if (!adc)
 		return;
 
-#if defined(STM32H7XX)
+#if defined(STM32H7)
 	if (adc->CR & ADC_CR_ADEN)
 	{
 		adc->CR |= ADC_CR_ADDIS;
@@ -124,7 +124,7 @@ void adc_start(int adc_num, int channel)
 
 	uint32_t ch = (uint32_t)channel;
 
-#if defined(STM32F1XX) || defined(STM32F4XX)
+#if defined(STM32F1) || defined(STM32F4)
 	if (ch < 10U)
 	{
 		uint32_t shift = ch * 3U;
@@ -142,7 +142,7 @@ void adc_start(int adc_num, int channel)
 
 	adc->CR2 |= ADC_CR2_SWSTART;
 
-#elif defined(STM32H7XX)
+#elif defined(STM32H7)
 	adc->PCSEL |= (1UL << ch);
 
 	if (ch < 10U)
@@ -169,7 +169,7 @@ int adc_poll(int adc_num, int *result)
 	if (!adc)
 		return -1;
 
-#if defined(STM32F1XX) || defined(STM32F4XX)
+#if defined(STM32F1) || defined(STM32F4)
 	if (!(adc->SR & ADC_SR_EOC))
 		return 0;
 
@@ -177,7 +177,7 @@ int adc_poll(int adc_num, int *result)
 		*result = (int)(adc->DR & 0x0FFFUL);
 	return 1;
 
-#elif defined(STM32H7XX)
+#elif defined(STM32H7)
 	if (!(adc->ISR & ADC_ISR_EOC))
 		return 0;
 

@@ -1,4 +1,3 @@
-#include "stm32f4xx.h"
 #include "board.h"
 
 static unsigned int uarts_open = 0;

@@ -5,7 +5,7 @@
 
 #define REFRESH_RATE    600UL
 
-#ifdef STM32F4XX
+#ifdef STM32F4
 #define FMC_Bank5_6_R   FMC_Bank5_6
 #endif
 
@@ -29,7 +29,7 @@ void sdram_init_bank(int bank, int cas_latency, int burst_read, int data_width, 
 	RCC->AHB3ENR |= RCC_AHB3ENR_FMCEN;
 	(void)RCC->AHB3ENR;
 
-#ifdef STM32H7XX
+#ifdef STM32H7
 	FMC_Bank1_R->BTCR[0] |= FMC_BCR1_FMCEN;
 #endif
 

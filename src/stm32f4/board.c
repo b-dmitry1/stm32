@@ -1,5 +1,4 @@
 #include <string.h>
-#include "stm32f4xx.h"
 #include "board.h"
 
 volatile int ticks = 0;
