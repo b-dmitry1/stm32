@@ -10,9 +10,9 @@
 #define TXD1	PORTA, 9
 
 static StaticTask_t task1tcb;
-static StackType_t  task1stack[4096];
+static StackType_t  task1stack[1024];
 static StaticTask_t task2tcb;
-static StackType_t  task2stack[4096];
+static StackType_t  task2stack[1024];
 
 void dbg(const char *msg)
 {
