@@ -1,13 +1,13 @@
 ifeq ($(MCU),f103)
   FAMILY      := stm32f1
   CPU_FLAGS   := -mcpu=cortex-m3 -mthumb -mfloat-abi=soft
-  DEFINES     := -DSTM32F1 -DSTM32F103xB
+  DEFINES     := -DSTM32F1 -DSTM32F103xB -DSTM32F10X_MD
   LD_SCRIPT   ?= $(LIB_ROOT)/ld/stm32f103c8.ld
   RTOS_PORT   := ARM_CM3
 else ifeq ($(MCU),f105)
   FAMILY      := stm32f1
   CPU_FLAGS   := -mcpu=cortex-m3 -mthumb -mfloat-abi=soft
-  DEFINES     := -DSTM32F1 -DSTM32F105xC
+  DEFINES     := -DSTM32F1 -DSTM32F105xB -DSTM32F10X_CL
   LD_SCRIPT   ?= $(LIB_ROOT)/ld/stm32f105rb.ld
   RTOS_PORT   := ARM_CM3
 else ifeq ($(MCU),f407)
