@@ -1,0 +1,41 @@
+name: Build Examples
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - example: blinky
+            mcu: f103
+          - example: blinky
+            mcu: f429
+          - example: blinky
+            mcu: h7b0
+          - example: adc
+            mcu: f429
+          - example: can
+            mcu: h7b0
+          - example: uart
+            mcu: f103
+          - example: timer
+            mcu: f429
+          - example: freertos
+            mcu: h7b0
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build ${{ matrix.example }} for ${{ matrix.mcu }}
+        run: |
+          cd examples/${{ matrix.example }}
+          ../../build.sh MCU=${{ matrix.mcu }}
