@@ -1,4 +1,4 @@
-#ifdef STM32F4XX
+#ifdef STM32F4
 
 #include "softusb.h"
 

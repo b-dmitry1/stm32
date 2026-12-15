@@ -1,8 +1,8 @@
 #pragma once
 
-#ifdef STM32F4XX
+#ifdef STM32F4
 
-#include "stm32f4xx.h"
+#include "board.h"
 
 // Free-running timer 1.5 MHz
 #define TIMER_1500_KHZ_VALUE		TIM10->CNT

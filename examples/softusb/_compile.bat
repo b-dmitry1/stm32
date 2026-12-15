@@ -1,1 +1,1 @@
-@call ..\..\build.bat MCU=f401
+@call ..\..\build.bat MCU=f407

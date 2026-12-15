@@ -1,3 +1,3 @@
 #!/bin/bash
 
-../../build.sh MCU=f401
+../../build.sh MCU=f407
