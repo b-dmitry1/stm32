@@ -1,4 +1,3 @@
-#include "dac.h"
 #include "board.h"
 
 #if defined(DAC) || defined(DAC1)
@@ -15,6 +14,8 @@ static void dac_delay_us(volatile uint32_t loops)
 
 void dac_open(int channel)
 {
+	pin_t pin;
+
 	if (channel != 1 && channel != 2)
 		return;
 
@@ -26,8 +27,8 @@ void dac_open(int channel)
 	(void)RCC->APB1LENR;
 #endif
 
-	int pin = (channel == 1) ? 4 : 5;
-	pin_conf(PORTA, pin, 0, PIN_MODE_ANALOG, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_LOW);
+	pin = (channel == 1) ? PA4 : PA5;
+	pin_conf(pin, 0, PIN_MODE_ANALOG, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_LOW);
 
 	if (channel == 1)
 	{

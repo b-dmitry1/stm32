@@ -1,4 +1,3 @@
-#include "can.h"
 #include "board.h"
 
 #ifndef CAN_RX_BUF_SIZE

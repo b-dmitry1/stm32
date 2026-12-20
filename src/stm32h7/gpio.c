@@ -1,23 +1,24 @@
 #include "board.h"
 
-static GPIO_TypeDef *gpio(int port)
+static GPIO_TypeDef *gpio(pin_t pin)
 {
-	return (GPIO_TypeDef *)(((unsigned long)GPIOA) + port * (((unsigned long)GPIOB) - ((unsigned long)GPIOA)));
+	return (GPIO_TypeDef *)(((unsigned long)GPIOA) + GPIO_PORT(pin) * (((unsigned long)GPIOB) - ((unsigned long)GPIOA)));
 }
 
-void pin_conf(int port, int pin, int func, int mode, int type, int pull, int speed)
+void pin_conf(pin_t pin, int func, int mode, int type, int pull, int speed)
 {
-	GPIO_TypeDef *g = gpio(port);
-	RCC->AHB4ENR |= 1 << port;
+	GPIO_TypeDef *g = gpio(pin);
+	int pinn = GPIO_PIN(pin);
+	RCC->AHB4ENR |= 1 << GPIO_PORT(pin);
 	(void)RCC->AHB4ENR;
-	if (pin < 8)
-		g->AFR[0] = (g->AFR[0] & (~(15ul << (pin * 4)))) | (func << (pin * 4ul));
+	if (pinn < 8)
+		g->AFR[0] = (g->AFR[0] & (~(15ul << (pinn * 4)))) | (func << (pinn * 4ul));
 	else
-		g->AFR[1] = (g->AFR[1] & (~(15ul << ((pin - 8) * 4)))) | (func << ((pin - 8) * 4ul));
-	g->OTYPER = (g->OTYPER & (~(1ul << pin))) | (type << pin);
-	g->OSPEEDR = (g->OSPEEDR & (~(3ul << (pin * 2)))) | (speed << (pin * 2));
-	g->MODER = (g->MODER & (~(3ul << (pin * 2)))) | (mode << (pin * 2));
-	g->PUPDR = (g->PUPDR & (~(3ul << (pin * 2)))) | (pull << (pin * 2));
+		g->AFR[1] = (g->AFR[1] & (~(15ul << ((pinn - 8) * 4)))) | (func << ((pinn - 8) * 4ul));
+	g->OTYPER = (g->OTYPER & (~(1ul << pinn))) | (type << pinn);
+	g->OSPEEDR = (g->OSPEEDR & (~(3ul << (pinn * 2)))) | (speed << (pinn * 2));
+	g->MODER = (g->MODER & (~(3ul << (pinn * 2)))) | (mode << (pinn * 2));
+	g->PUPDR = (g->PUPDR & (~(3ul << (pinn * 2)))) | (pull << (pinn * 2));
 }
 
 void pin_conf_port(int port, int pinmask, int func, int mode, int type, int pull, int speed)
@@ -25,84 +26,85 @@ void pin_conf_port(int port, int pinmask, int func, int mode, int type, int pull
 	int pin;
 	for (pin = 0; pin < 16; pin++)
 		if (pinmask & (1 << pin))
-			pin_conf(port, pin, func, mode, type, pull, speed);
+			pin_conf(MAKE_PIN(port, pin), func, mode, type, pull, speed);
 }
 
-void pin_conf_output(int port, int pin)
+void pin_conf_output(pin_t pin)
 {
-	pin_conf(port, pin, 0, PIN_MODE_OUTPUT, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
+	pin_conf(pin, 0, PIN_MODE_OUTPUT, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
 }
 
-void pin_conf_opendrain(int port, int pin)
+void pin_conf_opendrain(pin_t pin)
 {
-	pin_conf(port, pin, 0, PIN_MODE_OUTPUT, PIN_TYPE_OPENDRAIN, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
+	pin_conf(pin, 0, PIN_MODE_OUTPUT, PIN_TYPE_OPENDRAIN, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
 }
 
-void pin_conf_input_pullup(int port, int pin)
+void pin_conf_input_pullup(pin_t pin)
 {
-	pin_conf(port, pin, 0, PIN_MODE_INPUT, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_LOW);
+	pin_conf(pin, 0, PIN_MODE_INPUT, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_LOW);
 }
 
-void pin_conf_input_float(int port, int pin)
+void pin_conf_input_float(pin_t pin)
 {
-	pin_conf(port, pin, 0, PIN_MODE_INPUT, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_LOW);
+	pin_conf(pin, 0, PIN_MODE_INPUT, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_LOW);
 }
 
-void pin_conf_input_pulldown(int port, int pin)
+void pin_conf_input_pulldown(pin_t pin)
 {
-	pin_conf(port, pin, 0, PIN_MODE_INPUT, PIN_TYPE_PUSHPULL, PIN_PULL_DOWN, PIN_SPEED_LOW);
+	pin_conf(pin, 0, PIN_MODE_INPUT, PIN_TYPE_PUSHPULL, PIN_PULL_DOWN, PIN_SPEED_LOW);
 }
 
-void pin_conf_analog(int port, int pin)
+void pin_conf_analog(pin_t pin)
 {
-	pin_conf(port, pin, 0, PIN_MODE_ANALOG, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_LOW);
+	pin_conf(pin, 0, PIN_MODE_ANALOG, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_LOW);
 }
 
-void pin_dir_output(int port, int pin)
+void pin_dir_output(pin_t pin)
 {
-	GPIO_TypeDef *g = gpio(port);
-	g->MODER = (g->MODER & (~(3ul << (pin * 2)))) | (PIN_MODE_OUTPUT << (pin * 2));
+	GPIO_TypeDef *g = gpio(pin);
+	g->MODER = (g->MODER & (~(3ul << (GPIO_PIN(pin) * 2)))) | (PIN_MODE_OUTPUT << (GPIO_PIN(pin) * 2));
 }
 
-void pin_dir_input(int port, int pin)
+void pin_dir_input(pin_t pin)
 {
-	GPIO_TypeDef *g = gpio(port);
-	g->MODER = (g->MODER & (~(3ul << (pin * 2)))) | (PIN_MODE_INPUT << (pin * 2));
+	GPIO_TypeDef *g = gpio(pin);
+	g->MODER = (g->MODER & (~(3ul << (GPIO_PIN(pin) * 2)))) | (PIN_MODE_INPUT << (GPIO_PIN(pin) * 2));
 }
 
-void pin_select_alternate_fn(int port, int pin, int func)
+void pin_select_alternate_fn(pin_t pin, int func)
 {
-	GPIO_TypeDef *g = gpio(port);
-	if (pin < 8)
-		g->AFR[0] = (g->AFR[0] & (~(15ul << (pin * 4)))) | (func << (pin * 4ul));
+	GPIO_TypeDef *g = gpio(pin);
+	int pinn = GPIO_PIN(pin);
+	if (pinn < 8)
+		g->AFR[0] = (g->AFR[0] & (~(15ul << (pinn * 4)))) | (func << (pinn * 4ul));
 	else
-		g->AFR[1] = (g->AFR[1] & (~(15ul << ((pin - 8) * 4)))) | (func << ((pin - 8) * 4ul));
-	g->MODER = (g->MODER & (~(3ul << (pin * 2)))) | (PIN_MODE_AF << (pin * 2));
+		g->AFR[1] = (g->AFR[1] & (~(15ul << ((pinn - 8) * 4)))) | (func << ((pinn - 8) * 4ul));
+	g->MODER = (g->MODER & (~(3ul << (pinn * 2)))) | (PIN_MODE_AF << (pinn * 2));
 }
 
-void pin_high(int port, int pin)
+void pin_high(pin_t pin)
 {
-	GPIO_TypeDef *g = gpio(port);
-	g->BSRR = (1UL << pin);
+	GPIO_TypeDef *g = gpio(pin);
+	g->BSRR = (1UL << GPIO_PIN(pin));
 }
 
-void pin_low(int port, int pin)
+void pin_low(pin_t pin)
 {
-	GPIO_TypeDef *g = gpio(port);
-	g->BSRR = (1UL << (pin + 16));
+	GPIO_TypeDef *g = gpio(pin);
+	g->BSRR = (1UL << (GPIO_PIN(pin) + 16));
 }
 
-void pin_set(int port, int pin, int value)
+void pin_set(pin_t pin, int value)
 {
-	GPIO_TypeDef *g = gpio(port);
+	GPIO_TypeDef *g = gpio(pin);
 	if (value)
-		g->BSRR = (1UL << pin);
+		g->BSRR = (1UL << GPIO_PIN(pin));
 	else
-		g->BSRR = (1UL << (pin + 16));
+		g->BSRR = (1UL << (GPIO_PIN(pin) + 16));
 }
 
-int pin_get(int port, int pin)
+int pin_get(pin_t pin)
 {
-	GPIO_TypeDef *g = gpio(port);
-	return (g->IDR & (1UL << pin)) != 0;
+	GPIO_TypeDef *g = gpio(pin);
+	return (g->IDR & (1UL << GPIO_PIN(pin))) != 0;
 }

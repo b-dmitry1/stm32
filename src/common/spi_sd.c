@@ -19,9 +19,8 @@
 #define CMD55   (55)        // APP_CMD
 #define CMD58   (58)        // READ_OCR
 
-static int sd_spi_port = 1;
-static int sd_cs_port  = -1;
-static int sd_cs_pin   = -1;
+static int sd_spi_port  = 1;
+static pin_t sd_cs_pin  = PIN_NONE;
 static int sd_card_type = SD_TYPE_NONE;
 
 #ifdef STM32H7
@@ -48,15 +47,15 @@ static uint8_t sd_crc7(const uint8_t *data, int len)
 static inline void sd_cs_low(void)
 {
 	for (int w = 0; w < 5; w++)
-		if (sd_cs_port >= 0)
-			pin_low(sd_cs_port, sd_cs_pin);
+		if (sd_cs_pin != PIN_NONE)
+			pin_low(sd_cs_pin);
 }
 
 static inline void sd_cs_high(void)
 {
 	for (int w = 0; w < 5; w++)
-		if (sd_cs_port >= 0)
-			pin_high(sd_cs_port, sd_cs_pin);
+		if (sd_cs_pin != PIN_NONE)
+			pin_high(sd_cs_pin);
 }
 
 static uint8_t sd_spi_rw(uint8_t tx)
@@ -193,17 +192,16 @@ static int sd_send_datablock(const uint8_t *buf, uint8_t token)
 	return 1;
 }
 
-void spi_sd_configure(int spi_port, int cs_port, int cs_pin)
+void spi_sd_configure(int spi_port, pin_t cs_pin)
 {
 	sd_spi_port = spi_port;
-	sd_cs_port  = cs_port;
 	sd_cs_pin   = cs_pin;
 	sd_card_type = SD_TYPE_NONE;
 
-	if (sd_cs_port >= 0)
+	if (sd_cs_pin != PIN_NONE)
 	{
-		pin_conf_output(sd_cs_port, sd_cs_pin);
-		pin_high(sd_cs_port, sd_cs_pin);
+		pin_conf_output(sd_cs_pin);
+		pin_high(sd_cs_pin);
 	}
 }
 

@@ -27,7 +27,7 @@ void dac_open(int channel)
 #endif
 
 	int pin = (channel == 1) ? 4 : 5;
-	pin_conf(PORTA, pin, 0, PIN_MODE_ANALOG, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_LOW);
+	pin_conf(MAKE_PIN(PORTA, pin), 0, PIN_MODE_ANALOG, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_LOW);
 
 	if (channel == 1)
 	{

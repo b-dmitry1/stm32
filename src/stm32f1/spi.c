@@ -30,8 +30,7 @@ typedef struct
 	uint32_t tx_rem;
 	uint8_t* rx_buf;
 	uint32_t rx_rem;
-	int cs_port;
-	int cs_pin;
+	pin_t cs_pin;
 	spi_callback_t cb;
 } spi_ctx_t;
 
@@ -73,8 +72,8 @@ static void spi_irq(int port)
 
 		spi->CR2 &= ~SPI_CR2_RXNEIE;
 
-		if (ctx->cs_port >= 0)
-			pin_high(ctx->cs_port, ctx->cs_pin);
+		if (ctx->cs_pin != PIN_NONE)
+			pin_high(ctx->cs_pin);
 
 		spi_callback_t cb = ctx->cb;
 		ctx->busy = 0;
@@ -165,7 +164,7 @@ static void spi_polling_bytes(SPI_TypeDef* spi, const uint8_t* tx, uint8_t* rx, 
 }
 
 void spi_transfer(int port,
-                  int cs_port, int cs_pin,
+                  pin_t cs_pin,
                   const void *tx_buf, uint32_t tx_len,
                   void *rx_buf, uint32_t rx_len,
                   spi_callback_t cb)
@@ -184,8 +183,8 @@ void spi_transfer(int port,
 
 	SPI_TypeDef* spi = spi_hw[port].spi;
 
-	if (cs_port >= 0)
-		pin_low(cs_port, cs_pin);
+	if (cs_pin != PIN_NONE)
+		pin_low(cs_pin);
 
 	if (total_len < SPI_IRQ_THRESHOLD || cb == 0)
 	{
@@ -194,8 +193,8 @@ void spi_transfer(int port,
 		if (rx_buf && rx_len > 0)
 			spi_polling_bytes(spi, 0, (uint8_t*)rx_buf, rx_len);
 
-		if (cs_port >= 0)
-			pin_high(cs_port, cs_pin);
+		if (cs_pin != PIN_NONE)
+			pin_high(cs_pin);
 		if (cb)
 			cb();
 		return;
@@ -206,7 +205,6 @@ void spi_transfer(int port,
 	ctx->tx_rem = tx_buf ? tx_len : 0;
 	ctx->rx_buf = (uint8_t*)rx_buf;
 	ctx->rx_rem = rx_buf ? rx_len : 0;
-	ctx->cs_port = cs_port;
 	ctx->cs_pin = cs_pin;
 	ctx->cb = cb;
 	ctx->busy = 1;

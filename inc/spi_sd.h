@@ -2,6 +2,7 @@
 #define SPI_SD_H
 
 #include <stdint.h>
+#include "gpio.h"
 
 #define SD_TYPE_NONE    0
 #define SD_TYPE_MMC     1
@@ -15,7 +16,7 @@
 #define SD_ERR_READ    -3
 #define SD_ERR_WRITE   -4
 
-void spi_sd_configure(int spi_port, int cs_port, int cs_pin);
+void spi_sd_configure(int spi_port, pin_t cs_pin);
 
 int spi_sd_init(void);
 

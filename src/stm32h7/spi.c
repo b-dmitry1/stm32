@@ -46,8 +46,7 @@ typedef struct
 	uint32_t tx_len;
 	uint8_t* rx_buf;
 	uint32_t rx_len;
-	int cs_port;
-	int cs_pin;
+	pin_t cs_pin;
 	spi_callback_t cb;
 } spi_ctx_t;
 
@@ -177,8 +176,8 @@ static void spi_dma_rx_irq(int port)
 		spi_dcache_invalidate(ctx->rx_buf, ctx->rx_len);
 	}
 
-	if (ctx->cs_port >= 0)
-		pin_high(ctx->cs_port, ctx->cs_pin);
+	if (ctx->cs_pin != PIN_NONE)
+		pin_high(ctx->cs_pin);
 
 	spi_callback_t cb = ctx->cb;
 	ctx->state = SPI_STATE_IDLE;
@@ -301,7 +300,7 @@ static void spi_polling_bytes(SPI_TypeDef* spi, const uint8_t* tx, uint8_t* rx, 
 }
 
 void spi_transfer(int port,
-	int cs_port, int cs_pin,
+	pin_t cs_pin,
 	const void* tx_buf, uint32_t tx_len,
 	void* rx_buf, uint32_t rx_len,
 	spi_callback_t cb)
@@ -318,8 +317,8 @@ void spi_transfer(int port,
 		return;
 	}
 
-	if (cs_port >= 0)
-		pin_low(cs_port, cs_pin);
+	if (cs_pin != PIN_NONE)
+		pin_low(cs_pin);
 
 	int use_dma = (total_len >= SPI_DMA_THRESHOLD)
 		&& is_dma_accessible(tx_buf, tx_len)
@@ -334,8 +333,8 @@ void spi_transfer(int port,
 		if (rx_buf && rx_len > 0)
 			spi_polling_bytes(spi, 0, (uint8_t*)rx_buf, rx_len);
 
-		if (cs_port >= 0)
-			pin_high(cs_port, cs_pin);
+		if (cs_pin != PIN_NONE)
+			pin_high(cs_pin);
 		if (cb)
 			cb();
 
@@ -347,7 +346,6 @@ void spi_transfer(int port,
 	ctx->tx_len = tx_buf ? tx_len : 0;
 	ctx->rx_buf = (uint8_t*)rx_buf;
 	ctx->rx_len = rx_buf ? rx_len : 0;
-	ctx->cs_port = cs_port;
 	ctx->cs_pin = cs_pin;
 	ctx->cb = cb;
 

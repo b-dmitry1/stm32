@@ -1,8 +1,8 @@
 #include <stdio.h>
 #include "board.h"
 
-#define RXD1	PORTA, 10
-#define TXD1	PORTA, 9
+#define RXD1	PA10
+#define TXD1	PA9
 
 // Called from interrupt
 void can_rx_callback(int port, const can_msg_t *msg)
@@ -41,12 +41,12 @@ int main(void)
 	printf("\n\n\nCLK = %d, AHB = %d, APB1 = %d, APB2 = %d\n", sysclk, ahbclk, apb1clk, apb2clk);
 
 
-	pin_conf(PORTD, 0, 9, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_HIGH);
-	pin_conf(PORTD, 1, 9, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
+	pin_conf(PD0, 9, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_HIGH);
+	pin_conf(PD1, 9, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
 	can_open(1, 125000);
 #if defined(CAN2) || defined(FDCAN2)
-	pin_conf(PORTB, 5, 9, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_HIGH);
-	pin_conf(PORTB, 6, 9, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
+	pin_conf(PB5, 9, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_HIGH);
+	pin_conf(PB6, 9, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
 	can_open(2, 125000);
 #endif
 

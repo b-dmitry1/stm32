@@ -1,4 +1,3 @@
-#include "adc.h"
 #include "board.h"
 
 static void adc_delay_us(volatile uint32_t loops)

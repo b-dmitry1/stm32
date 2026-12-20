@@ -206,10 +206,10 @@ static void uart_irq(int idx)
 	{
 		if (u->txn > 0)
 		{
-			if (u->rs485_port >= 0)
+			if (u->rs485_pin != PIN_NONE)
 			{
 				usart->CR1 &= ~USART_CR1_RE;
-				pin_high(u->rs485_port, u->rs485_pin);
+				pin_high(u->rs485_pin);
 			}
 			usart->TDR = u->txbuf[u->txrp++] & u->datamask;
 			if (u->txrp >= u->txsize)
@@ -220,10 +220,10 @@ static void uart_irq(int idx)
 		{
 			usart->CR1 &= ~USART_CR1_TCIE;
 			usart->ICR = USART_ICR_TCCF;
-			if (u->rs485_port >= 0)
+			if (u->rs485_pin != PIN_NONE)
 			{
 				usart->CR1 |= USART_CR1_RE;
-				pin_low(u->rs485_port, u->rs485_pin);
+				pin_low(u->rs485_pin);
 			}
 		}
 	}
@@ -276,7 +276,7 @@ void uart_enable_irq(int port)
 		NVIC_EnableIRQ(uart_hw[port - 1].irqn);
 }
 
-void uart_open(int port, unsigned long speed, int datasize, int parity, int stopbits, int rs485_port, int rs485_pin)
+void uart_open(int port, unsigned long speed, int datasize, int parity, int stopbits, pin_t rs485_pin)
 {
 	if (port < 1 || port > MAX_SUPPORTED_UARTS)
 		return;
@@ -295,10 +295,10 @@ void uart_open(int port, unsigned long speed, int datasize, int parity, int stop
 
 	u->datamask = (datasize == 7) ? 0x7F : 0xFF;
 
-	if (rs485_port >= 0)
+	if (u->rs485_pin != PIN_NONE)
 	{
-		pin_conf_output(rs485_port, rs485_pin);
-		pin_low(rs485_port, rs485_pin);
+		pin_conf_output(rs485_pin);
+		pin_low(rs485_pin);
 	}
 
 	u->rxbuf = hw->rxbuf;
@@ -316,7 +316,6 @@ void uart_open(int port, unsigned long speed, int datasize, int parity, int stop
 	u->txn = 0;
 	u->txrp = 0;
 	u->txwp = 0;
-	u->rs485_port = rs485_port;
 	u->rs485_pin = rs485_pin;
 	u->goboot = 0;
 
@@ -375,10 +374,10 @@ void uart_send_byte(int port, unsigned char ch)
 	volatile uart_struct_t* u = &uarts[port - 1];
 	while (u->txn >= u->txsize);
 	uint32_t pm = uart_enter_critical();
-	if (u->rs485_port >= 0)
+	if (u->rs485_pin != PIN_NONE)
 	{
 		u->usart->CR1 &= ~USART_CR1_RE;
-		pin_high(u->rs485_port, u->rs485_pin);
+		pin_high(u->rs485_pin);
 	}
 	if (u->txn == 0 && (u->usart->ISR & USART_ISR_TXE_TXFNF))
 	{
@@ -480,7 +479,7 @@ int uart_recv_byte_timeout(int port, int timeout)
 		timeout = u->rxtimeout;
 	else if (timeout == -2)
 		timeout = u->rxinterval;
-	if (u->rs485_port >= 0)
+	if (u->rs485_pin != PIN_NONE)
 	{
 		while (u->txn != 0 || !(u->usart->ISR & USART_ISR_TC))
 		{

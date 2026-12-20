@@ -1,8 +1,8 @@
 #include <stdio.h>
 #include "board.h"
 
-#define RXD1	PORTA, 10
-#define TXD1	PORTA, 9
+#define RXD1	PA10
+#define TXD1	PA9
 
 int main(void)
 {

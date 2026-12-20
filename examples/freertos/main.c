@@ -6,8 +6,8 @@
 #include <semphr.h>
 #include "board.h"
 
-#define RXD1	PORTA, 10
-#define TXD1	PORTA, 9
+#define RXD1	PA10
+#define TXD1	PA9
 
 static StaticTask_t task1tcb;
 static StackType_t  task1stack[1024];

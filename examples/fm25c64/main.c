@@ -3,14 +3,14 @@
 #include "board.h"
 #include "fm25c64.h"
 
-#define RXD1		PORTA, 10
-#define TXD1		PORTA, 9
+#define RXD1		PA10
+#define TXD1		PA9
 
 #define SPI_PORT	2
-#define SPI_CS		PORTB, 12
-#define SPI_MISO	PORTB, 14
-#define SPI_MOSI	PORTB, 15
-#define SPI_SCK		PORTB, 13
+#define SPI_CS		PB12
+#define SPI_MISO	PB14
+#define SPI_MOSI	PB15
+#define SPI_SCK		PB13
 
 void fram_dump(int address)
 {

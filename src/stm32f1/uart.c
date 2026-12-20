@@ -55,10 +55,10 @@ static void uart_irq(int port)
 	{
 		if (u->txn > 0)
 		{
-			if (u->rs485_port >= 0)
+			if (u->rs485_pin != PIN_NONE)
 			{
 				u->usart->CR1 &= ~(1 << 2);
-				pin_high(u->rs485_port, u->rs485_pin);
+				pin_high(u->rs485_pin);
 			}
 			u->usart->DR = u->txbuf[u->txrp++] & u->datamask;
 			u->txrp %= u->txsize;
@@ -66,10 +66,10 @@ static void uart_irq(int port)
 		} else
 		{
 			u->usart->CR1 &= ~(1 << 6);
-			if (u->rs485_port >= 0)
+			if (u->rs485_pin != PIN_NONE)
 			{
 				u->usart->CR1 |= (1 << 2);
-				pin_low(u->rs485_port, u->rs485_pin);
+				pin_low(u->rs485_pin);
 			}
 		}
 	}
@@ -110,7 +110,7 @@ void uart_enable_irq(int port)
 	}
 }
 
-void uart_open(int port, unsigned long speed, int datasize, int parity, int stopbits, int rs485_port, int rs485_pin)
+void uart_open(int port, unsigned long speed, int datasize, int parity, int stopbits, pin_t rs485_pin)
 {
 	volatile uart_struct_t *u;
 	unsigned long clk = apb1clk;
@@ -162,10 +162,10 @@ void uart_open(int port, unsigned long speed, int datasize, int parity, int stop
 		default:
 			return;
 	}
-	if (rs485_port >= 0)
+	if (rs485_pin != PIN_NONE)
 	{
-		pin_conf_output(rs485_port, rs485_pin);
-		pin_low(rs485_port, rs485_pin);
+		pin_conf_output(rs485_pin);
+		pin_low(rs485_pin);
 	}
 	u->rxtimeout = 100;
 	u->rxinterval = 100;
@@ -176,7 +176,6 @@ void uart_open(int port, unsigned long speed, int datasize, int parity, int stop
 	u->txn = 0;
 	u->txrp = 0;
 	u->txwp = 0;
-	u->rs485_port = rs485_port;
 	u->rs485_pin = rs485_pin;
 
 	coeff = clk / 16ul;
@@ -256,8 +255,8 @@ void uart_send_byte(int port, unsigned char ch)
 
 	u = &uarts[port - 1];
 	while (u->txn >= u->txsize);
-	if (u->rs485_port >= 0)
-		pin_high(u->rs485_port, u->rs485_pin);
+	if (u->rs485_pin != PIN_NONE)
+		pin_high(u->rs485_pin);
 	uart_disable_irq(port);
 	u->txbuf[u->txwp++] = ch;
 	u->txwp %= u->txsize;
@@ -359,7 +358,7 @@ int uart_recv_byte_timeout(int port, int timeout)
 		timeout = u->rxtimeout;
 	else if (timeout == -2)
 		timeout = u->rxinterval;
-	if (u->rs485_port >= 0)
+	if (u->rs485_pin != PIN_NONE)
 	{
 		/* Wait while RS485 transmit buffer is not empty */
 		for (;;)

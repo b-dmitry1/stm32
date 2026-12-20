@@ -1,5 +1,4 @@
 #include "board.h"
-#include "ltdc.h"
 
 const videomode_t vga640x480x8 =
 {

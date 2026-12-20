@@ -1,6 +1,6 @@
 #include "board.h"
 
-#define LED	PORTC, 13
+#define LED	PC13
 
 void wait(void)
 {

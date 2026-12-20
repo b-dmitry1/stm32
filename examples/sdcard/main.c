@@ -5,14 +5,14 @@
 #include "ff.h"
 #include "diskio.h"
 
-#define RXD1		PORTA, 10
-#define TXD1		PORTA, 9
+#define RXD1		PA10
+#define TXD1		PA9
 
 #define SD_PORT		1
-#define SD_CS		PORTC, 13
-#define SD_MISO		PORTB, 4
-#define SD_MOSI		PORTD, 7
-#define SD_SCK		PORTB, 3
+#define SD_CS		PC13
+#define SD_MISO		PB4
+#define SD_MOSI		PD7
+#define SD_SCK		PB3
 
 #ifdef STM32H7
 __attribute__((section(".axi_ram"))) static FATFS fs;

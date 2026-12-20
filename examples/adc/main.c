@@ -2,8 +2,8 @@
 #include "board.h"
 #include "adc.h"
 
-#define RXD1	PORTA, 10
-#define TXD1	PORTA, 9
+#define RXD1	PA10
+#define TXD1	PA9
 
 int main(void)
 {
@@ -28,7 +28,7 @@ int main(void)
 	// Print system clock values
 	printf("\n\n\nCLK = %d, AHB = %d, APB1 = %d, APB2 = %d\n", sysclk, ahbclk, apb1clk, apb2clk);
 
-	pin_conf(PORTC, 2, 0, PIN_MODE_ANALOG, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_LOW);
+	pin_conf(PC2, 0, PIN_MODE_ANALOG, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_LOW);
 	adc_open(1);
 
 	for (;;)

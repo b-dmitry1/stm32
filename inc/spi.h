@@ -6,7 +6,7 @@
 
 #define SPI_DMA_THRESHOLD    16U
 
-#define SPI_NOCS             -1, -1
+#define SPI_NOCS             PIN_NONE
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,7 +18,7 @@ void spi_open(int port, uint32_t speed_hz, int msb_first);
 void spi_close(int port);
 
 void spi_transfer(int port,
-                  int cs_port, int cs_pin,
+                  pin_t cs_pin,
                   const void *tx_buf, uint32_t tx_len,
                   void *rx_buf, uint32_t rx_len,
                   spi_callback_t cb);
