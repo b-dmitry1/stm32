@@ -15,13 +15,17 @@ void timer4_func(void)
 
 void WEAK msleep(int ms)
 {
-	int t, cycles;
+	int t, cycles, limit;
+
+	limit = sysclk / 5000;
+	if (limit < 10000)
+		limit = 10000;
 
 	while (ms --> 0)
 	{
 		t = ticks;
 		/* Add a timeout to prevent hangs if Timer 4 is stopped */
-		for (cycles = 0; cycles < 10000 && t == ticks; cycles++);
+		for (cycles = 0; cycles < limit && t == ticks; cycles++);
 	}
 }
 

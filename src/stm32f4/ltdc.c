@@ -86,6 +86,18 @@ void ltdc_init(const videomode_t *mode, unsigned int base_address)
 
 	LTDC->GCR = 0;
 
+	unsigned int bpp;
+
+	switch (mode->flags & 0x07UL)
+	{
+		case VMODE_ARGB8888: bpp = 4; break;
+		case VMODE_RGB888:   bpp = 3; break;
+		case VMODE_RGB565:
+		case VMODE_ARGB1555:
+		case VMODE_ARGB4444: bpp = 2; break;
+		default:             bpp = 1; break;
+	}
+
 	ltdc_state.h_start = mode->hsync_width + mode->h_back;
 	ltdc_state.v_start = mode->vsync_width + mode->v_back;
 	ltdc_state.screen_w = mode->h_active;
@@ -107,7 +119,8 @@ void ltdc_init(const videomode_t *mode, unsigned int base_address)
 	LTDC_Layer1->WVPCR = ltdc_state.v_start | (v_end << 16);
 	LTDC_Layer1->PFCR = mode->flags & 0x07UL;
 	LTDC_Layer1->CFBAR = base_address;
-	LTDC_Layer1->CFBLR = ((unsigned int)mode->h_active << 16) | (mode->h_active + 3U);
+	unsigned int line_len = (unsigned int)mode->h_active * bpp;
+	LTDC_Layer1->CFBLR = (line_len << 16) | (line_len + 3U);
 	LTDC_Layer1->CFBLNR = mode->v_active;
 	LTDC_Layer1->CACR = 255U;
 	LTDC_Layer1->CR = ((mode->flags & VMODE_PALETTE) ? LTDC_LxCR_CLUTEN : 0UL) | LTDC_LxCR_LEN;

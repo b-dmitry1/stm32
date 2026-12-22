@@ -9,67 +9,54 @@ void pin_conf(pin_t pin, int func, int mode, int type, int pull, int speed)
 {
 	GPIO_TypeDef *base = gpio(pin);
 	unsigned int pinn = GPIO_PIN(pin);
+	unsigned int speed_bits;
+	unsigned int value = 0;
+
+	(void)func;
 
 	RCC->APB2ENR |= RCC_APB2ENR_IOPAEN << GPIO_PORT(pin);
+	(void)RCC->APB2ENR;
 
-	if (pinn < 8)
-		base->CRL &= ~(0x0F << (pinn * 4ul));
+	/* F1 speed encoding: 01 = 10 MHz, 10 = 2 MHz, 11 = 50 MHz */
+	if (speed == PIN_SPEED_LOW)
+		speed_bits = 2u;
+	else if (speed == PIN_SPEED_MEDIUM)
+		speed_bits = 1u;
 	else
-		base->CRH &= ~(0x0F << ((pinn - 8) * 4ul));
-		
+		speed_bits = 3u;
+
 	switch (mode)
 	{
 		case PIN_MODE_INPUT:
-			switch (pull)
-			{
-				case PIN_PULL_FLOAT:
-					if (pinn < 8)
-						base->CRL |= (4 << (pinn * 4ul));
-					else
-						base->CRH |= (4 << (pinn * 4ul));
-					break;
-				case PIN_PULL_UP:
-					if (pinn < 8)
-						base->CRL |= (8 << (pinn * 4ul));
-					else
-						base->CRH |= (8 << ((pinn - 8) * 4ul));
-					base->BSRR = (1u << pinn);
-					break;
-				case PIN_PULL_DOWN:
-					if (pinn < 8)
-						base->CRL |= (8 << (pinn * 4ul));
-					else
-						base->CRH |= (8 << ((pinn - 8) * 4ul));
-					base->BSRR = (1u << (pinn + 16));
-					break;
-			}
+			value = (pull == PIN_PULL_FLOAT) ? 4u : 8u;
 			break;
 		case PIN_MODE_OUTPUT:
-			switch (type)
-			{
-				case PIN_TYPE_PUSHPULL:
-					if (pinn < 8)
-						base->CRL |= (3 << (pinn * 4ul));
-					else
-						base->CRH |= (3 << ((pinn - 8) * 4ul));
-					break;
-				case PIN_TYPE_OPENDRAIN:
-					if (pinn < 8)
-						base->CRL |= (7 << (pinn * 4ul));
-					else
-						base->CRH |= (7 << ((pinn - 8) * 4ul));
-					break;
-			}
+			value = speed_bits | ((type == PIN_TYPE_OPENDRAIN) ? 4u : 0u);
 			break;
 		case PIN_MODE_AF:
-			if (pinn < 8)
-				base->CRL |= (11 << (pinn * 4ul));
-			else
-				base->CRH |= (11 << ((pinn - 8) * 4ul));
+			value = speed_bits | ((type == PIN_TYPE_OPENDRAIN) ? 12u : 8u);
 			break;
 		case PIN_MODE_ANALOG:
+		default:
+			value = 0;
 			break;
 	}
+
+	if (pinn < 8)
+		base->CRL = (base->CRL & ~(0x0Fu << (pinn * 4u))) | (value << (pinn * 4u));
+	else
+		base->CRH = (base->CRH & ~(0x0Fu << ((pinn - 8u) * 4u))) | (value << ((pinn - 8u) * 4u));
+
+	if (mode == PIN_MODE_INPUT && pull != PIN_PULL_FLOAT)
+		base->BSRR = (pull == PIN_PULL_UP) ? (1u << pinn) : (1u << (pinn + 16u));
+}
+
+void pin_conf_port(int port, int pinmask, int func, int mode, int type, int pull, int speed)
+{
+	int pin;
+	for (pin = 0; pin < 16; pin++)
+		if (pinmask & (1 << pin))
+			pin_conf(MAKE_PIN(port, pin), func, mode, type, pull, speed);
 }
 
 void pin_conf_output(pin_t pin)
@@ -149,9 +136,9 @@ void pin_set(pin_t pin, int value)
 	GPIO_TypeDef *g = gpio(pin);
 	unsigned int pinn = GPIO_PIN(pin);
 	if (value)
-		g->BSRR = (1u << GPIO_PIN(pinn));
+		g->BSRR = (1u << pinn);
 	else
-		g->BSRR = ((1u << 16) << GPIO_PIN(pinn));
+		g->BSRR = ((1u << 16) << pinn);
 }
 
 int pin_get(pin_t pin)

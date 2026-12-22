@@ -304,7 +304,7 @@ void WEAK WAKEUP_PIN_IRQHandler(void);
 #pragma weak WAKEUP_PIN_IRQHandler = Default_Handler
 
 __attribute__((used, section(".isr_vector")))
-static void (* const vectors[]) (void) =
+void (* const vectors[]) (void) =
 {
 	(void*)&stack[STACK_SIZE],
 	Reset_Handler,

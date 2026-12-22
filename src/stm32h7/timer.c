@@ -13,15 +13,15 @@ typedef struct
 
 static const tim_hw_desc_t tim_hw[9] =
 {
-	{ 0,    (IRQn_Type)0,       0,              0,                    0,        0, 0 },
-	{ TIM1, TIM1_UP_IRQn,       &RCC->APB2ENR,  RCC_APB2ENR_TIM1EN,   &apb2clk, 1, 4 },
-	{ TIM2, TIM2_IRQn,          &RCC->APB1LENR, RCC_APB1LENR_TIM2EN,  &apb1clk, 0, 4 },
-	{ TIM3, TIM3_IRQn,          &RCC->APB1LENR, RCC_APB1LENR_TIM3EN,  &apb1clk, 0, 4 },
-	{ TIM4, TIM4_IRQn,          &RCC->APB1LENR, RCC_APB1LENR_TIM4EN,  &apb1clk, 0, 4 },
-	{ TIM5, TIM5_IRQn,          &RCC->APB1LENR, RCC_APB1LENR_TIM5EN,  &apb1clk, 0, 4 },
-	{ TIM6, TIM6_DAC_IRQn,      &RCC->APB1LENR, RCC_APB1LENR_TIM6EN,  &apb1clk, 0, 0 },
-	{ TIM7, TIM7_IRQn,          &RCC->APB1LENR, RCC_APB1LENR_TIM7EN,  &apb1clk, 0, 0 },
-	{ TIM8, TIM8_UP_TIM13_IRQn, &RCC->APB2ENR,  RCC_APB2ENR_TIM8EN,   &apb2clk, 1, 4 },
+	{ 0,    (IRQn_Type)0,       0,              0,                    0,             0, 0 },
+	{ TIM1, TIM1_UP_IRQn,       &RCC->APB2ENR,  RCC_APB2ENR_TIM1EN,   &apb2timclk,   1, 4 },
+	{ TIM2, TIM2_IRQn,          &RCC->APB1LENR, RCC_APB1LENR_TIM2EN,  &apb1timclk,   0, 4 },
+	{ TIM3, TIM3_IRQn,          &RCC->APB1LENR, RCC_APB1LENR_TIM3EN,  &apb1timclk,   0, 4 },
+	{ TIM4, TIM4_IRQn,          &RCC->APB1LENR, RCC_APB1LENR_TIM4EN,  &apb1timclk,   0, 4 },
+	{ TIM5, TIM5_IRQn,          &RCC->APB1LENR, RCC_APB1LENR_TIM5EN,  &apb1timclk,   0, 4 },
+	{ TIM6, TIM6_DAC_IRQn,      &RCC->APB1LENR, RCC_APB1LENR_TIM6EN,  &apb1timclk,   0, 0 },
+	{ TIM7, TIM7_IRQn,          &RCC->APB1LENR, RCC_APB1LENR_TIM7EN,  &apb1timclk,   0, 0 },
+	{ TIM8, TIM8_UP_TIM13_IRQn, &RCC->APB2ENR,  RCC_APB2ENR_TIM8EN,   &apb2timclk,   1, 4 },
 };
 
 static void (*timer_callbacks[9])(void) = { 0 };
@@ -32,6 +32,11 @@ static inline const tim_hw_desc_t* get_tim_desc(int number)
 	if (number < 1 || number > 8)
 		return 0;
 	return &tim_hw[number];
+}
+
+static inline uint32_t get_tim_clk(const tim_hw_desc_t* hw)
+{
+	return (uint32_t)(*hw->bus_clk);
 }
 
 static inline void timer_irq(int number)
@@ -94,11 +99,14 @@ static void timer_reset_regs(const tim_hw_desc_t* hw)
 	TIM_TypeDef* regs = hw->regs;
 	regs->CR1 = 0;
 	regs->CR2 = 0;
-	regs->SMCR = 0;
 	regs->DIER = 0;
-	regs->CCMR1 = 0;
-	regs->CCMR2 = 0;
-	regs->CCER = 0;
+	if (hw->num_channels > 0)
+	{
+		regs->SMCR = 0;
+		regs->CCMR1 = 0;
+		regs->CCMR2 = 0;
+		regs->CCER = 0;
+	}
 	if (hw->has_bdtr)
 		regs->BDTR = 0;
 	regs->SR = 0;
@@ -117,7 +125,7 @@ void timer_init_periodic_ns(int number, unsigned long long period_ns, void (*cal
 	if (period_ns == 0)
 		return;
 
-	unsigned long long clk = (unsigned long long)(*hw->bus_clk) * 2ULL;
+	unsigned long long clk = (unsigned long long)get_tim_clk(hw);
 	unsigned long long v = (period_ns * clk) / 1000000000ULL;
 	if (v == 0)
 		v = 1;
@@ -158,7 +166,7 @@ uint32_t timer_pwm_init(int number, uint32_t freq_hz)
 	timer_power_on(number);
 	timer_reset_regs(hw);
 
-	uint32_t clk = (uint32_t)(*hw->bus_clk) * 2UL;
+	uint32_t clk = get_tim_clk(hw);
 	uint32_t total_ticks = clk / freq_hz;
 	if (total_ticks < 2)
 		total_ticks = 2;
@@ -253,5 +261,6 @@ void timer_disable(int number)
 	timer_disable_irq(number);
 	timer_reset_regs(hw);
 	timer_callbacks[number] = 0;
+	timer_arr_cache[number] = 0;
 	timer_power_off(number);
 }

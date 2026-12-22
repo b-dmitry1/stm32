@@ -298,7 +298,7 @@ void WEAK BDMA1_IRQHandler(void);
 #pragma weak BDMA1_IRQHandler = Default_Handler
 
 __attribute__((used, section(".isr_vector")))
-static void (* const vectors[]) (void) =
+void (* const vectors[]) (void) =
 {
 	(void*)&stack[STACK_SIZE],
 	Reset_Handler,

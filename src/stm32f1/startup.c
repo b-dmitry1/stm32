@@ -14,11 +14,14 @@ extern void (*__init_array_start[])(void);
 extern void (*__init_array_end[])(void);
 
 extern int main(void);
+extern void (* const vectors[])(void);
 
 void Reset_Handler(void)
 {
 	unsigned long *src, *dst;
 	void (**ctor)(void);
+
+	SCB->VTOR = (unsigned long)vectors;
 
 	/* Copy the initialized data */
 	for (src = &_sidata, dst = &_sdata; dst < &_edata; )

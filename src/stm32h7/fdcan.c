@@ -119,17 +119,42 @@ void can_open(int port, uint32_t bitrate)
 	fdcan->CCCR |= FDCAN_CCCR_CCE;
 	fdcan->CCCR &= ~(FDCAN_CCCR_FDOE | FDCAN_CCCR_BRSE);
 
-#ifndef HSE_FREQ
-#define HSE_FREQ    25000000UL
-#endif
-	uint32_t brp = HSE_FREQ / (bitrate * 10UL);
-	if (brp == 0) brp = 1;
-	if (brp > 512) brp = 512;
+	uint32_t clk = (canclk > 0) ? (uint32_t)canclk
+	             : ((xtal_hz > 0) ? (uint32_t)xtal_hz : 25000000UL);
+	uint32_t best_brp = 1, best_ntseg1 = 4, best_ntseg2 = 1, best_err = 0xFFFFFFFFUL;
 
-	fdcan->NBTP = ((1UL - 1UL) << FDCAN_NBTP_NSJW_Pos)
-	            | ((brp - 1UL) << FDCAN_NBTP_NBRP_Pos)
-	            | ((7UL - 1UL) << FDCAN_NBTP_NTSEG1_Pos)
-	            | ((2UL - 1UL) << FDCAN_NBTP_NTSEG2_Pos);
+	/* Pick a bit timing with the smallest bitrate error */
+	for (uint32_t tq = 8; tq <= 25; tq++)
+	{
+		uint32_t div = bitrate * tq;
+		uint32_t brp = (clk + div / 2UL) / div;
+		if (brp < 1UL)
+			brp = 1UL;
+		if (brp > 512UL)
+			continue;
+
+		uint32_t actual = clk / (brp * tq);
+		uint32_t err = (actual > bitrate) ? (actual - bitrate) : (bitrate - actual);
+
+		if (err < best_err)
+		{
+			uint32_t tseg2 = tq / 4UL;
+			uint32_t tseg1;
+			if (tseg2 < 1UL)
+				tseg2 = 1UL;
+			tseg1 = tq - 1UL - tseg2;
+
+			best_err = err;
+			best_brp = brp;
+			best_ntseg1 = tseg1 - 1UL;
+			best_ntseg2 = tseg2 - 1UL;
+		}
+	}
+
+	fdcan->NBTP = (0UL << FDCAN_NBTP_NSJW_Pos)
+	            | ((best_brp - 1UL) << FDCAN_NBTP_NBRP_Pos)
+	            | (best_ntseg1 << FDCAN_NBTP_NTSEG1_Pos)
+	            | (best_ntseg2 << FDCAN_NBTP_NTSEG2_Pos);
 
 	fdcan->GFC = 0;
 

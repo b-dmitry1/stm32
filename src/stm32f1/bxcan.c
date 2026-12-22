@@ -107,7 +107,7 @@ void can_open(int port, uint32_t bitrate)
 
 	can->MCR |= CAN_MCR_ABOM;
 
-	uint32_t brp = (uint32_t)apb1clk / (bitrate * 12UL);
+	uint32_t brp = (uint32_t)canclk / (bitrate * 12UL);
 	if (brp == 0) brp = 1;
 	if (brp > 1024) brp = 1024;
 

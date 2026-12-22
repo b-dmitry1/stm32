@@ -68,7 +68,19 @@ void adc_open(int adc_num)
 	(void)RCC->AHB1ENR;
 #endif
 
-	ADC12_COMMON->CCR = (ADC12_COMMON->CCR & ~ADC_CCR_PRESC) | (2UL << ADC_CCR_PRESC_Pos);
+	{
+		uint32_t adc_src = (perclk > 0) ? (uint32_t)perclk : 64000000UL;
+		uint32_t presc = 0;
+		uint32_t div = 1;
+
+		while ((adc_src / div) > 25000000UL && presc < 15)
+		{
+			div <<= 1;
+			presc++;
+		}
+		ADC12_COMMON->CCR = (ADC12_COMMON->CCR & ~ADC_CCR_PRESC)
+		                  | (presc << ADC_CCR_PRESC_Pos);
+	}
 
 	if (adc->CR & ADC_CR_ADEN)
 	{
@@ -84,11 +96,8 @@ void adc_open(int adc_num)
 	adc->CR |= ADC_CR_ADCAL;
 	while (adc->CR & ADC_CR_ADCAL);
 
-#ifdef STM32H7B0xx
+	/* 12-bit resolution: 010 in CFGR.RES */
 	adc->CFGR = (2UL << ADC_CFGR_RES_Pos);
-#else
-	adc->CFGR = (3UL << ADC_CFGR_RES_Pos);
-#endif
 
 	adc->ISR = ADC_ISR_ADRDY;
 	adc->CR |= ADC_CR_ADEN;

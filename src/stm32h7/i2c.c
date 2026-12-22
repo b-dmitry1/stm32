@@ -227,6 +227,48 @@ static void i2c_er_irq(int port)
 	i2c_finish(port, I2C_ERR_BUS);
 }
 
+static uint32_t i2c_make_timing(uint32_t clk, uint32_t speed_hz)
+{
+	uint32_t period;
+	uint32_t presc = 0;
+	uint32_t ticks, high, low, scldel, su_ns;
+	uint64_t denom;
+
+	if (clk == 0 || speed_hz == 0)
+		return 0;
+
+	period = clk / speed_hz;
+	while (presc < 15 && (period / (presc + 1)) > 400)
+		presc++;
+
+	ticks = period / (presc + 1);
+	if (ticks < 4)
+		ticks = 4;
+	high = (ticks * 2) / 5;
+	if (high < 1)
+		high = 1;
+	low = ticks - high;
+	if (low < 1)
+		low = 1;
+	if (high > 256)
+		high = 256;
+	if (low > 256)
+		low = 256;
+
+	su_ns = (speed_hz >= 400000UL) ? 100UL : 250UL;
+	denom = 1000000000ULL * (presc + 1);
+	scldel = (uint32_t)(((uint64_t)su_ns * clk + denom - 1) / denom);
+	if (scldel < 1)
+		scldel = 1;
+	if (scldel > 16)
+		scldel = 16;
+
+	return ((presc & 0x0FU) << 28)
+	     | (((scldel - 1U) & 0x0FU) << 20)
+	     | (((high - 1U) & 0xFFU) << 8)
+	     | ((low - 1U) & 0xFFU);
+}
+
 void I2C1_EV_IRQHandler(void) { i2c_ev_irq(1); }
 void I2C1_ER_IRQHandler(void) { i2c_er_irq(1); }
 void I2C2_EV_IRQHandler(void) { i2c_ev_irq(2); }
@@ -238,7 +280,7 @@ void I2C4_ER_IRQHandler(void) { i2c_er_irq(4); }
 
 void i2c_open(int port, uint32_t speed_hz)
 {
-	if (port < 1 || port > 4)
+	if (port < 1 || port > 4 || speed_hz == 0)
 		return;
 
 	const i2c_hw_desc_t* hw = &i2c_hw[port];
@@ -266,10 +308,7 @@ void i2c_open(int port, uint32_t speed_hz)
 
 	i2c->CR1 = 0;
 
-	if (speed_hz >= 400000UL)
-		i2c->TIMINGR = 0x00602173UL;
-	else
-		i2c->TIMINGR = 0x10707DBCUL;
+	i2c->TIMINGR = i2c_make_timing((uint32_t)i2cclk, speed_hz);
 
 	i2c->ICR = 0xFFFFFFFFUL;
 	i2c->CR1 = I2C_CR1_PE;

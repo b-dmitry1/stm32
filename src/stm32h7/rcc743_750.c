@@ -10,10 +10,24 @@ int sysclk = HSI_FREQ;
 int ahbclk = HSI_FREQ;
 int apb1clk = HSI_FREQ;
 int apb2clk = HSI_FREQ;
+int apb3clk = HSI_FREQ;
+int apb4clk = HSI_FREQ;
+int apb1timclk = HSI_FREQ;
+int apb2timclk = HSI_FREQ;
+int adcclk = HSI_FREQ / 4;
+int usbclk = 0;
+int ltdcclk = 0;
+int sdramclk = HSI_FREQ / 4;
+int perclk = HSI_FREQ;
+int i2cclk = HSI_FREQ;
+int canclk = 0;
+int xtal_hz = 0;
 
 void rcc_high_performance(int xtal_freq)
 {
 	unsigned int m1, m3, n1, n3, rge1, rge3;
+
+	xtal_hz = (xtal_freq >= 1000000) ? xtal_freq : xtal_freq * 1000000;
 
 	if (xtal_freq >= 1000000) xtal_freq /= 1000000;
 
@@ -32,7 +46,7 @@ void rcc_high_performance(int xtal_freq)
 		rge3 = 1U;
 	}
 
-	PWR->D3CR = (PWR->D3CR & ~PWR_D3CR_VOS) | (3UL << PWR_D3CR_VOS_Pos); // VOS1 (Scale 1)
+	PWR->D3CR = (PWR->D3CR & ~PWR_D3CR_VOS) | (2UL << PWR_D3CR_VOS_Pos); // VOS1 (Scale 1)
 	while ((PWR->D3CR & PWR_D3CR_VOSRDY) == 0U);
 
 	RCC->CR |= RCC_CR_HSEON;
@@ -94,6 +108,19 @@ void rcc_high_performance(int xtal_freq)
 	ahbclk = sysclk / 2;  // 200 MHz
 	apb1clk = ahbclk / 2; // 100 MHz
 	apb2clk = ahbclk / 2; // 100 MHz
+	apb3clk = ahbclk / 2; // 100 MHz
+	apb4clk = ahbclk / 2; // 100 MHz
+	apb1timclk = apb1clk * 2; // 200 MHz
+	apb2timclk = apb2clk * 2; // 200 MHz
+	perclk = HSI_FREQ;        // 64 MHz per_ck (HSI)
+	adcclk = perclk / 4;      // 16 MHz
+	i2cclk = HSI_FREQ;        // 64 MHz HSI
+	usbclk = 48000000;        // PLL3Q
+	ltdcclk = 28000000;       // PLL3R
+	canclk = xtal_hz;         // FDCAN kernel = HSE
+	sdramclk = ahbclk / 4;    // SDCLK = HCLK / 4
+
+	clock_changed();
 }
 
 #endif

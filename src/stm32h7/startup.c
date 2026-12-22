@@ -15,6 +15,7 @@ extern void (*__init_array_start[])(void);
 extern void (*__init_array_end[])(void);
 
 extern int main(void);
+extern void (* const vectors[])(void);
 
 void *__dso_handle __attribute__((weak)) = 0;
 
@@ -24,7 +25,7 @@ void __attribute__((optimize("O0"))) Reset_Handler(void)
 	void (**ctor)(void);
 
 	/* Run* -> Run mode */
-	PWR->CR3 = PWR_CR3_LDOEN;
+	PWR->CR3 |= PWR_CR3_LDOEN;
 	while (!(PWR->CSR1 & PWR_CSR1_ACTVOSRDY));
 
 	RCC->APB4ENR |= RCC_APB4ENR_SYSCFGEN;
@@ -34,7 +35,7 @@ void __attribute__((optimize("O0"))) Reset_Handler(void)
 	__DSB();
 	__ISB();
 
-	SCB->VTOR = FLASH_BASE;
+	SCB->VTOR = (unsigned long)vectors;
 
 #ifdef STM32H7B0xx
 	RCC->AHB2ENR |= RCC_AHB2ENR_AHBSRAM1EN | RCC_AHB2ENR_AHBSRAM2EN;

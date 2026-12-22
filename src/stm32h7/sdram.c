@@ -1,7 +1,7 @@
 #include "board.h"
 #include "sdram.h"
 
-#define REFRESH_RATE    600UL
+#define REFRESH_RATE_FALLBACK    600UL
 
 static void sdram_cmd(uint32_t target_bank_mask, uint32_t mrd, uint32_t nrfs, uint32_t mode)
 {
@@ -63,21 +63,37 @@ void sdram_init_bank(int bank, int cas_latency, int burst_read, int data_width, 
 		default: sdcr_chip |= (1UL << 0); break;
 	}
 
-	sdtr_common = (1UL << 20) | (7UL << 12);
-
-	sdtr_chip = (1UL << 24) | (1UL << 16) | (6UL << 4) | (1UL << 0);
-
-	if (bank == 2)
+	/*
+	 * FMC SDRAM timing fields (value = cycles - 1):
+	 * TMRD[3:0], TXSR[7:4], TRAS[11:8], TRC[15:12],
+	 * TRP[19:16], TRCD[23:20], TWR[27:24]
+	 */
 	{
-		FMC_Bank5_6_R->SDCR[0] = sdcr_common;
-		FMC_Bank5_6_R->SDCR[1] = sdcr_chip;
-		FMC_Bank5_6_R->SDTR[0] = sdtr_common;
-		FMC_Bank5_6_R->SDTR[1] = sdtr_chip;
-	}
-	else
-	{
-		FMC_Bank5_6_R->SDCR[0] = sdcr_common | sdcr_chip;
-		FMC_Bank5_6_R->SDTR[0] = sdtr_common | sdtr_chip;
+		unsigned int tmrd = 1, txsr = 6, tras = 3, trc = 6, trp = 1, trcd = 1, twr = 1;
+
+		sdtr_common = (tmrd << 0) | (txsr << 4) | (tras << 8) |
+		              (trc << 12) | (trp << 16) | (trcd << 20) | (twr << 24);
+		sdtr_chip = sdtr_common;
+
+		/*
+		 * ST FMC bank 2 layout: TRC/TRP are configured in SDTR1
+		 * (common read path), other timings are in SDTR2.
+		 */
+		if (bank == 2)
+		{
+			FMC_Bank5_6_R->SDCR[0] = sdcr_common | sdcr_chip;
+			FMC_Bank5_6_R->SDCR[1] = sdcr_chip;
+
+			FMC_Bank5_6_R->SDTR[0] = (FMC_Bank5_6_R->SDTR[0] & ~((0xFUL << 12) | (0xFUL << 16))) |
+			                         (trc << 12) | (trp << 16);
+			FMC_Bank5_6_R->SDTR[1] = (tmrd << 0) | (txsr << 4) | (tras << 8) |
+			                         (trcd << 20) | (twr << 24);
+		}
+		else
+		{
+			FMC_Bank5_6_R->SDCR[0] = sdcr_common | sdcr_chip;
+			FMC_Bank5_6_R->SDTR[0] = sdtr_chip;
+		}
 	}
 
 	sdram_cmd(target_bank_mask, 0, 1, 1);
@@ -92,7 +108,20 @@ void sdram_init_bank(int bank, int cas_latency, int burst_read, int data_width, 
 	sdram_conf = (1UL << 9) | ((cas_latency == 2) ? (2UL << 4) : (3UL << 4));
 	sdram_cmd(target_bank_mask, sdram_conf, 1, 4);
 
-	FMC_Bank5_6_R->SDRTR = (REFRESH_RATE << 1UL);
+	unsigned int refresh = REFRESH_RATE_FALLBACK;
+	if (sdramclk > 0 && rows >= 1 && rows <= 15)
+	{
+		unsigned long long count = (64ULL * (unsigned int)sdramclk)
+		                         / ((1ULL << rows) * 1000ULL);
+		if (count > 20ULL)
+			count -= 20ULL;
+		else
+			count = 1ULL;
+		if (count > 0x1FFFU)
+			count = 0x1FFFU;
+		refresh = (unsigned int)count;
+	}
+	FMC_Bank5_6_R->SDRTR = (refresh << 1UL);
 
 	sdram_wait();
 }

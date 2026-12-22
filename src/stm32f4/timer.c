@@ -1,6 +1,15 @@
 #include "board.h"
 
+/* STM32F4 CMSIS header uses old-style bit names without _Pos fields */
+#ifndef TIM_CCMR1_OC1M_Pos
+#define TIM_CCMR1_OC1M_Pos  4U
+#define TIM_CCMR1_OC2M_Pos  12U
+#define TIM_CCMR2_OC3M_Pos  4U
+#define TIM_CCMR2_OC4M_Pos  12U
+#endif
+
 static void (*timer_callbacks[10])(void) = { 0 };
+static uint32_t timer_arr_cache[10] = { 0 };
 
 static TIM_TypeDef *tim_regs(int number)
 {
@@ -77,20 +86,31 @@ void timer_power_off(int number)
 	}
 }
 
+static unsigned int timer_get_clk(void)
+{
+	return (unsigned int)apb1timclk;
+}
+
+static void timer_reset_regs(TIM_TypeDef *regs)
+{
+	regs->CR1 &= ~0x03FF;
+	regs->CR2 &= ~0x00F8;
+	regs->SMCR = 0x0000;
+	regs->DIER &= ~0x5FAF;
+	regs->CCMR1 = 0x0000;
+	regs->CCMR2 = 0x0000;
+	regs->CCER &= ~0x3333;
+}
+
 void timer_init_periodic_ns(int number, unsigned long long period_ns, void (*callback)(void))
 {
 	TIM_TypeDef *regs;
-	unsigned int clk = (unsigned int)apb1clk;
-	unsigned int v;
-	unsigned int psc = 1;
+	unsigned long long v;
+	uint32_t psc, arr;
 
 	timer_disable_irq(number);
 
 	timer_power_on(number);
-
-	/* If APB1 prescaler != 1 then TIMCLK = clk x 2 */
-	if (RCC->CFGR & (0x4 << 10))
-		clk *= 2;
 
 	regs = tim_regs(number);
 	if (regs == (TIM_TypeDef *)0)
@@ -99,13 +119,7 @@ void timer_init_periodic_ns(int number, unsigned long long period_ns, void (*cal
 	}
 
 	/* Stop timer and set default values */
-	regs->CR1 &= ~0x03FF;
-	regs->CR2 &= ~0x00F8;
-	regs->SMCR = 0x0000;
-	regs->DIER &= ~0x5FAF;
-	regs->CCMR1 = 0x0000;
-	regs->CCMR2 = 0x0000;
-	regs->CCER &= ~0x3333;
+	timer_reset_regs(regs);
 
 	/* Do not start the timer if period_ns == 0 */
 	if (period_ns == 0)
@@ -113,26 +127,132 @@ void timer_init_periodic_ns(int number, unsigned long long period_ns, void (*cal
 		return;
 	}
 
-	/* Timer increment is APB1CLK / (PSC + 1) */
-	v = period_ns * clk / 1000000000ull;
+	/* Timer increment is TIMCLK / (PSC + 1) */
+	v = period_ns * (unsigned long long)timer_get_clk() / 1000000000ull;
+	if (v == 0)
+		v = 1;
 
-	/* Calc prescaler by dividing v by 10000 rounding up */
-        psc = (v + 9999) / 10000;
+	psc = (uint32_t)((v + 65534ull) / 65535ull);
+	if (psc > 65536UL)
+		psc = 65536UL;
 
-	/* Calc ARR value */
-	v /= psc;
+	arr = (uint32_t)(v / psc);
+	if (arr == 0)
+		arr = 1;
+	if (arr > 65536UL)
+		arr = 65536UL;
 
 	/* Set callback */
 	timer_callbacks[number] = callback;
+	timer_arr_cache[number] = arr - 1;
 
 	/* Program and enable timer */
-	regs->PSC = psc - 1;
-	regs->ARR = v;
-	regs->DIER |= TIM_DIER_UIE;
-	regs->CR1 |= TIM_CR1_CEN;
+	regs->PSC = (uint16_t)(psc - 1);
+	regs->ARR = (uint16_t)(arr - 1);
+	regs->EGR = TIM_EGR_UG;
+	regs->SR = 0;
 
 	if (callback != 0)
+	{
+		regs->DIER |= TIM_DIER_UIE;
 		timer_enable_irq(number);
+	}
+
+	regs->CR1 |= TIM_CR1_CEN;
+}
+
+uint32_t timer_pwm_init(int number, uint32_t freq_hz)
+{
+	TIM_TypeDef *regs;
+	uint32_t clk, total_ticks, psc, arr;
+
+	if (number < 2 || number > 4 || freq_hz == 0)
+		return 0;
+
+	timer_disable_irq(number);
+	timer_power_on(number);
+
+	regs = tim_regs(number);
+	if (regs == (TIM_TypeDef *)0)
+		return 0;
+
+	timer_reset_regs(regs);
+
+	clk = timer_get_clk();
+	total_ticks = clk / freq_hz;
+	if (total_ticks < 2)
+		total_ticks = 2;
+
+	psc = (total_ticks + 65535UL) / 65536UL;
+	if (psc == 0)
+		psc = 1;
+	if (psc > 65536UL)
+		psc = 65536UL;
+
+	arr = (total_ticks / psc);
+	if (arr > 65536UL)
+		arr = 65536UL;
+	arr = (arr > 0) ? (arr - 1) : 1;
+
+	timer_callbacks[number] = 0;
+	timer_arr_cache[number] = arr;
+
+	regs->PSC = (uint16_t)(psc - 1);
+	regs->ARR = (uint16_t)arr;
+	regs->CR1 |= TIM_CR1_ARPE;
+	regs->EGR = TIM_EGR_UG;
+	regs->SR = 0;
+	regs->CR1 |= TIM_CR1_CEN;
+
+	return arr;
+}
+
+void timer_pwm_set(int number, int channel, uint32_t value)
+{
+	TIM_TypeDef *regs = tim_regs(number);
+	if (regs == (TIM_TypeDef *)0 || channel < 1 || channel > 4)
+		return;
+
+	uint32_t arr = timer_arr_cache[number];
+	if (value > arr)
+		value = arr;
+
+	switch (channel)
+	{
+		case 1:
+			regs->CCR1 = (uint16_t)value;
+			regs->CCMR1 = (regs->CCMR1 & ~(TIM_CCMR1_OC1M | TIM_CCMR1_CC1S))
+			            | (6UL << TIM_CCMR1_OC1M_Pos) | TIM_CCMR1_OC1PE;
+			regs->CCER |= TIM_CCER_CC1E;
+			break;
+		case 2:
+			regs->CCR2 = (uint16_t)value;
+			regs->CCMR1 = (regs->CCMR1 & ~(TIM_CCMR1_OC2M | TIM_CCMR1_CC2S))
+			            | (6UL << TIM_CCMR1_OC2M_Pos) | TIM_CCMR1_OC2PE;
+			regs->CCER |= TIM_CCER_CC2E;
+			break;
+		case 3:
+			regs->CCR3 = (uint16_t)value;
+			regs->CCMR2 = (regs->CCMR2 & ~(TIM_CCMR2_OC3M | TIM_CCMR2_CC3S))
+			            | (6UL << TIM_CCMR2_OC3M_Pos) | TIM_CCMR2_OC3PE;
+			regs->CCER |= TIM_CCER_CC3E;
+			break;
+		case 4:
+			regs->CCR4 = (uint16_t)value;
+			regs->CCMR2 = (regs->CCMR2 & ~(TIM_CCMR2_OC4M | TIM_CCMR2_CC4S))
+			            | (6UL << TIM_CCMR2_OC4M_Pos) | TIM_CCMR2_OC4PE;
+			regs->CCER |= TIM_CCER_CC4E;
+			break;
+	}
+}
+
+void timer_pwm_set_u16(int number, int channel, uint16_t duty)
+{
+	if (number < 2 || number > 4)
+		return;
+	uint32_t arr = timer_arr_cache[number];
+	uint32_t val = ((uint32_t)duty * arr + 32767UL) / 65535UL;
+	timer_pwm_set(number, channel, val);
 }
 
 void timer_disable(int number)
@@ -142,12 +262,13 @@ void timer_disable(int number)
 	timer_disable_irq(number);
 
 	regs = tim_regs(number);
-	if (regs == (TIM_TypeDef *)0)
+	if (regs != (TIM_TypeDef *)0)
 	{
-		return;
+		regs->CR1 &= ~0x03FF;
 	}
 
-	regs->CR1 &= ~0x03FF;
+	timer_callbacks[number] = 0;
+	timer_arr_cache[number] = 0;
 
 	timer_power_off(number);
 }

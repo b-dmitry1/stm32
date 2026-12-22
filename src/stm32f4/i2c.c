@@ -221,7 +221,7 @@ void i2c_open(int port, uint32_t speed_hz)
 	(void)i2c->CR1;
 	i2c->CR1 = 0;
 
-	uint32_t pclk1 = (uint32_t)apb1clk;
+	uint32_t pclk1 = (uint32_t)i2cclk;
 	uint32_t freq_mhz = pclk1 / 1000000UL;
 	if (freq_mhz < 2U)
 		freq_mhz = 2U;

@@ -177,6 +177,7 @@ void uart_open(int port, unsigned long speed, int datasize, int parity, int stop
 	u->txrp = 0;
 	u->txwp = 0;
 	u->rs485_pin = rs485_pin;
+	u->goboot = 0;
 
 	coeff = clk / 16ul;
 	coeff = coeff * 100ul / speed;
@@ -275,11 +276,7 @@ void uart_send(int port, const void *data, int size)
 void uart_send_str(int port, const char *s)
 {
 	while (*s)
-	{
-		if (*s == '\n')
-			uart_send_byte(port, '\r');
-		uart_send_byte(port, *s++);
-	}
+		uart_send_byte(port, (unsigned char)*s++);
 }
 
 void uart_send_ln(int port, const char *s)

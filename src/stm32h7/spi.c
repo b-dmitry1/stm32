@@ -92,6 +92,15 @@ static void spi_dcache_invalidate(void* addr, uint32_t len)
 	SCB_InvalidateDCache_by_Addr((uint32_t*)start, (int32_t)(end - start));
 }
 
+static void spi_dcache_clean_invalidate(void* addr, uint32_t len)
+{
+	if (!addr || len == 0 || !(SCB->CCR & SCB_CCR_DC_Msk))
+		return;
+	uintptr_t start = (uintptr_t)addr & ~31UL;
+	uintptr_t end = ((uintptr_t)addr + len + 31UL) & ~31UL;
+	SCB_CleanInvalidateDCache_by_Addr((uint32_t*)start, (int32_t)(end - start));
+}
+
 static void spi_start_dma_phase(int port, const void *tx, void *rx, uint32_t len)
 {
 	const spi_hw_desc_t *hw = &spi_hw[port];
@@ -107,7 +116,7 @@ static void spi_start_dma_phase(int port, const void *tx, void *rx, uint32_t len
 
 	spi->CR1 = SPI_CR1_SSI;
 	spi->CFG1 &= ~(SPI_CFG1_TXDMAEN | SPI_CFG1_RXDMAEN);
-	spi->CR2 = 0;
+	spi->CR2 = (len & SPI_CR2_TSIZE_Msk);
 	spi->IFCR = 0xFFFFFFFFUL;
 
 	dma1_clear_flags(hw->dma_rx_stream_idx);
@@ -116,6 +125,7 @@ static void spi_start_dma_phase(int port, const void *tx, void *rx, uint32_t len
 	s_rx->PAR = (uint32_t)&spi->RXDR;
 	if (rx != 0)
 	{
+		spi_dcache_clean_invalidate(rx, len);
 		s_rx->M0AR = (uint32_t)rx;
 		s_rx->CR = DMA_SxCR_MINC | DMA_SxCR_TCIE | DMA_SxCR_PL_1;
 	}
@@ -160,6 +170,10 @@ static void spi_dma_rx_irq(int port)
 	dma1_clear_flags(hw->dma_rx_stream_idx);
 	dma1_clear_flags(hw->dma_tx_stream_idx);
 
+	/* Wait for the end of the current transfer (with timeout) */
+	uint32_t timeout = 1000000UL;
+	while (!(spi->SR & SPI_SR_EOT) && --timeout);
+
 	spi->CR1 = SPI_CR1_SSI;
 	spi->CFG1 &= ~(SPI_CFG1_TXDMAEN | SPI_CFG1_RXDMAEN);
 	spi->IFCR = 0xFFFFFFFFUL;
@@ -202,15 +216,16 @@ void spi_open(int port, uint32_t speed_hz, int msb_first)
 	RCC->AHB1ENR |= RCC_AHB1ENR_DMA1EN;
 	(void)RCC->AHB1ENR;
 
-	uint32_t src_clk = 64000000UL;
+	uint32_t src_clk = (uint32_t)perclk;
 	if (port <= 3)
 	{
 		RCC->CR |= RCC_CR_HSION;
 		while ((RCC->CR & RCC_CR_HSIRDY) == 0U);
 
 #ifdef STM32H7B0xx
-		RCC->CDCCIP1R = (RCC->CDCCIP1R & ~(RCC_CDCCIP1R_SPI123SEL | RCC_CDCCIPR_CKPERSEL))
-		              | (4UL << RCC_CDCCIP1R_SPI123SEL_Pos); // SPI123SEL = PER_CK (HSI 64 MHz)
+		RCC->CDCCIPR &= ~RCC_CDCCIPR_CKPERSEL; // CKPERSEL = HSI (64 MHz)
+		RCC->CDCCIP1R = (RCC->CDCCIP1R & ~RCC_CDCCIP1R_SPI123SEL)
+		              | (4UL << RCC_CDCCIP1R_SPI123SEL_Pos); // SPI123SEL = PER_CK
 #else
 		RCC->D1CCIPR  = (RCC->D1CCIPR & ~RCC_D1CCIPR_CKPERSEL); // CKPERSEL = HSI (64 MHz)
 		RCC->D2CCIP1R = (RCC->D2CCIP1R & ~RCC_D2CCIP1R_SPI123SEL)

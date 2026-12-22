@@ -10,7 +10,7 @@ static void adc_delay_us(volatile uint32_t loops)
 static inline ADC_TypeDef *get_adc_regs(int adc_num)
 {
 	if (adc_num == 1) return ADC1;
-#ifdef ADC2
+#if defined(ADC2) && !defined(STM32F401xx)
 	if (adc_num == 2) return ADC2;
 #endif
 	return 0;
@@ -60,7 +60,7 @@ void adc_open(int adc_num)
 
 #elif defined(STM32H7)
 #ifdef STM32H7B0xx
-	RCC->CDCCIPR = (RCC->CDCCIPR & ~RCC_CDCCIPR_ADCSEL) | (2UL << RCC_CDCCIPR_ADCSEL_Pos);
+	RCC->SRDCCIPR = (RCC->SRDCCIPR & ~RCC_SRDCCIPR_ADCSEL) | (2UL << RCC_SRDCCIPR_ADCSEL_Pos);
 	RCC->AHB1ENR |= RCC_AHB1ENR_ADC12EN;
 	(void)RCC->AHB1ENR;
 #else
@@ -85,11 +85,7 @@ void adc_open(int adc_num)
 	adc->CR |= ADC_CR_ADCAL;
 	while (adc->CR & ADC_CR_ADCAL);
 
-#ifdef STM32H7B0xx
 	adc->CFGR = (2UL << ADC_CFGR_RES_Pos);
-#else
-	adc->CFGR = (3UL << ADC_CFGR_RES_Pos);
-#endif
 
 	adc->ISR = ADC_ISR_ADRDY;
 	adc->CR |= ADC_CR_ADEN;

@@ -68,7 +68,6 @@ int flash_write(unsigned int offset, const void *data, unsigned int size)
 		if (dst[i] != src[i])
 		{
 			same = 0;
-			break;
 		}
 	}
 

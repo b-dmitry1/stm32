@@ -13,25 +13,25 @@ typedef struct
 
 static const tim_hw_desc_t tim_hw[8] =
 {
-	{ 0,    (IRQn_Type)0,   0,                  0,                  0,        0, 0 },
-	{ TIM1, TIM1_UP_IRQn,   &RCC->APB2ENR,      RCC_APB2ENR_TIM1EN, &apb2clk, 1, 4 },
-	{ TIM2, TIM2_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM2EN, &apb1clk, 0, 4 },
-	{ TIM3, TIM3_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM3EN, &apb1clk, 0, 4 },
-	{ TIM4, TIM4_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM4EN, &apb1clk, 0, 4 },
+	{ 0,    (IRQn_Type)0,   0,                  0,                  0,             0, 0 },
+	{ TIM1, TIM1_UP_IRQn,   &RCC->APB2ENR,      RCC_APB2ENR_TIM1EN, &apb2timclk,   1, 4 },
+	{ TIM2, TIM2_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM2EN, &apb1timclk,   0, 4 },
+	{ TIM3, TIM3_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM3EN, &apb1timclk,   0, 4 },
+	{ TIM4, TIM4_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM4EN, &apb1timclk,   0, 4 },
 #ifdef STM32F10X_CL
-	{ TIM5, TIM5_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM5EN, &apb1clk, 0, 4 },
+	{ TIM5, TIM5_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM5EN, &apb1timclk,   0, 4 },
 #else
-	{ 0,    (IRQn_Type)0,   0,                  0,                  0,        0, 0 },
+	{ 0,    (IRQn_Type)0,   0,                  0,                  0,             0, 0 },
 #endif
 #ifdef STM32F10X_CL
-	{ TIM6, TIM6_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM6EN, &apb1clk, 0, 0 },
+	{ TIM6, TIM6_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM6EN, &apb1timclk,   0, 0 },
 #else
-	{ 0,    (IRQn_Type)0,   0,                  0,                  0,        0, 0 },
+	{ 0,    (IRQn_Type)0,   0,                  0,                  0,             0, 0 },
 #endif
 #ifdef STM32F10X_CL
-	{ TIM7, TIM7_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM7EN, &apb1clk, 0, 0 },
+	{ TIM7, TIM7_IRQn,      &RCC->APB1ENR,      RCC_APB1ENR_TIM7EN, &apb1timclk,   0, 0 },
 #else
-	{ 0,    (IRQn_Type)0,   0,                  0,                  0,        0, 0 },
+	{ 0,    (IRQn_Type)0,   0,                  0,                  0,             0, 0 },
 #endif
 };
 
@@ -47,8 +47,7 @@ static inline const tim_hw_desc_t *get_tim_desc(int number)
 
 static inline uint32_t get_tim_clk(const tim_hw_desc_t *hw)
 {
-	uint32_t pclk = (uint32_t)(*hw->bus_clk);
-	return (pclk < (uint32_t)ahbclk) ? (pclk * 2UL) : pclk;
+	return (uint32_t)(*hw->bus_clk);
 }
 
 static inline void timer_irq(int number)
@@ -277,5 +276,6 @@ void timer_disable(int number)
 	timer_disable_irq(number);
 	timer_reset_regs(hw);
 	timer_callbacks[number] = 0;
+	timer_arr_cache[number] = 0;
 	timer_power_off(number);
 }
