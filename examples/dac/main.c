@@ -34,7 +34,7 @@ int main(void)
 	{
 		printf("value: %d\n", value);
 
-		dac_write_u16(1, value & 0xFFFF);
+		dac_write_u16(2, value & 0xFFFF);
 
 		value += 2048;
 
