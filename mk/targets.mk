@@ -10,6 +10,12 @@ else ifeq ($(MCU),f105)
   DEFINES     := -DSTM32F1 -DSTM32F105xB -DSTM32F10X_CL
   LD_SCRIPT   ?= $(LIB_ROOT)/ld/stm32f105rb.ld
   RTOS_PORT   := ARM_CM3
+else ifeq ($(MCU),f401)
+  FAMILY      := stm32f4
+  CPU_FLAGS   := -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
+  DEFINES     := -DSTM32F4 -DSTM32F401xx
+  LD_SCRIPT   ?= $(LIB_ROOT)/ld/stm32f401cc.ld
+  RTOS_PORT   := ARM_CM4F
 else ifeq ($(MCU),f407)
   FAMILY      := stm32f4
   CPU_FLAGS   := -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
@@ -41,5 +47,5 @@ else ifeq ($(MCU),h750)
   LD_SCRIPT   ?= $(LIB_ROOT)/ld/stm32h750ib.ld
   RTOS_PORT   := ARM_CM7/r0p1
 else
-  $(error Unknown MCU=$(MCU). Supported: f103, f105, f407, f429, h7b0, h743, h750)
+  $(error Unknown MCU=$(MCU). Supported: f103, f105, f401, f407, f429, h7b0, h743, h750)
 endif
