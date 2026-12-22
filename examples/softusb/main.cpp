@@ -1,12 +1,12 @@
 #include <stdio.h>
 #include "board.h"
 
-#ifdef STM32F4
+#if defined(STM32F4) || defined(STM32H7)
 
 #include "softusb.h"
 
-#define RXD1		PORTA, 10
-#define TXD1		PORTA, 9
+#define RXD1		PA10
+#define TXD1		PA9
 
 #define NUM_USB_PORTS	2
 
@@ -40,8 +40,8 @@ SoftUsb usb2(USB2_PORT, USB2_PIN_DM, USB2_PIN_DP);
 
 usb_port_t usb[NUM_USB_PORTS] =
 {
-	{ &usb1, 0, USB_DEVICE_NOT_CONNECTED },
-	{ &usb2, 1, USB_DEVICE_NOT_CONNECTED },
+	{ &usb1, USB_DEVICE_NOT_CONNECTED, 0, 0, 0, 0 },
+	{ &usb2, USB_DEVICE_NOT_CONNECTED, 0, 0, 0, 0 },
 };
 
 // Timer 4 (1 KHz) handler
@@ -195,16 +195,13 @@ int main(void)
 	printf("\n\n\nCLK = %d, AHB = %d, APB1 = %d, APB2 = %d\n", sysclk, ahbclk, apb1clk, apb2clk);
 
 	// Setup USB
-	pin_conf_input_pulldown(USB1_PORT, USB1_PIN_DM);
-	pin_conf_input_pulldown(USB1_PORT, USB1_PIN_DP);
-	pin_conf_input_pulldown(USB2_PORT, USB2_PIN_DM);
-	pin_conf_input_pulldown(USB2_PORT, USB2_PIN_DP);
+	pin_conf_input_pulldown(MAKE_PIN(USB1_PORT, USB1_PIN_DM));
+	pin_conf_input_pulldown(MAKE_PIN(USB1_PORT, USB1_PIN_DP));
+	pin_conf_input_pulldown(MAKE_PIN(USB2_PORT, USB2_PIN_DM));
+	pin_conf_input_pulldown(MAKE_PIN(USB2_PORT, USB2_PIN_DP));
 
-	// Set Timer 10 to free-run 1.5 MHz
-	RCC->APB2ENR |= RCC_APB2ENR_TIM10EN;
-	TIM10->PSC = apb2clk * 2 / 3 / 1000000 - 1; // 1.5 MHz
-	TIM10->ARR = 0xFFFFFFFFu;
-	TIM10->CR1 |= 0x01;
+	// Set bit timer to free-run at ~1.5 MHz
+	SOFTUSB_BIT_TIMER_INIT;
 	
 	for (;;)
 	{

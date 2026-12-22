@@ -31,7 +31,7 @@
 // Read macro
 #define SOFTUSB_READ(v)	\
 		v = _gpio->IDR
-		
+
 // Sync to 1.5 us macro
 #define SOFTUSB_WAIT	\
 		t = TIMER_1500_KHZ_VALUE;	\
@@ -44,6 +44,18 @@
 // Sync to a next timer's tick
 #define SOFTUSB_WAIT_TICK	\
 		while (t == TIMER_1500_KHZ_VALUE)
+
+// Configure free-running bit timer at 1.5 MHz
+#define SOFTUSB_BIT_TIMER_INIT								\
+	do {										\
+		RCC->APB2ENR |= RCC_APB2ENR_TIM10EN;					\
+		(void)RCC->APB2ENR;							\
+		unsigned int timclk = (unsigned int)apb2timclk;				\
+		TIM10->PSC = (unsigned short)(((timclk + 750000u) / 1500000u) - 1u);	\
+		TIM10->ARR = 0xFFFFu;							\
+		TIM10->EGR = 1;								\
+		TIM10->CR1 |= 1;							\
+	} while (0)
 
 // Platform constructor part
 #define SOFTUSB_PLATFORM_CTOR	\
