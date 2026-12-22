@@ -68,6 +68,20 @@ SECTIONS
 		PROVIDE(_ebss = .);
 	} > ram
 
+	.stack (NOLOAD) :
+	{
+		. = ALIGN(8);
+		*(.stack .stack.*)
+		. = ALIGN(8);
+	} > ram
+
+	.heap (NOLOAD) :
+	{
+		. = ALIGN(8);
+		*(.heap .heap.*)
+		. = ALIGN(8);
+	} > ram
+
 	. = ALIGN(4);
 	_end = .;
 }
