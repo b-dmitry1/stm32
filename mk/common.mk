@@ -13,7 +13,8 @@ OBJ_DIR   := bin
 
 LOCAL_SRCS := $(wildcard *.c *.cpp)
 HAL_SRCS   := $(wildcard $(LIB_ROOT)/src/common/*.c) \
-              $(wildcard $(LIB_ROOT)/src/$(FAMILY)/*.c)
+              $(wildcard $(LIB_ROOT)/src/$(FAMILY)/*.c) \
+              $(wildcard $(LIB_ROOT)/src/$(FAMILY)/*.cpp)
 
 INC_DIRS := -I. -I$(LIB_ROOT)/inc -I$(LIB_ROOT)/inc/cmsis
 
@@ -69,7 +70,7 @@ $(BUILD_DIR)/firmware.hex: $(BUILD_DIR)/firmware.elf
 	$(OBJCOPY) -O ihex $< $@
 
 clean:
-	rm -rf bin
+	rm -f bin/*.o bin/*.d bin/*.elf bin/*.bin bin/*.hex bin/*.map bin/*.a
 
 .PHONY: all clean
 
