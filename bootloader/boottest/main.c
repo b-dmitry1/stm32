@@ -1,8 +1,8 @@
 #include <stdio.h>
 #include "board.h"
 
-#define RXD1	PORTA, 10
-#define TXD1	PORTA, 9
+#define RXD1	PA10
+#define TXD1	PA9
 
 const char *version = "$AppInfo$1.02 [14.05.2009]";
 
@@ -15,7 +15,15 @@ void wait(void)
 
 int main(void)
 {
-	uart_open(1, 115200, 8, NOPARITY, ONESTOPBIT, RXD1, TXD1, NO485);
+#ifdef STM32F1
+	pin_conf(TXD1, 0, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_MEDIUM);
+	pin_conf(RXD1, 0, PIN_MODE_INPUT, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_MEDIUM);
+#else
+	pin_conf(TXD1, 7, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
+	pin_conf(RXD1, 7, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_HIGH);
+#endif
+
+	uart_open(1, 115200, 8, NOPARITY, ONESTOPBIT, NO485);
 
 	// Disable I/O buffering
 	setvbuf(stdin, NULL, _IONBF, 0);

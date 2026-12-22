@@ -188,7 +188,15 @@ int main(void)
 
 	// rcc_high_performance(XTAL_8MHZ);
 
-	uart_open(BOOT_UART, BOOT_SPEED, 8, BOOT_PARITY, BOOT_STOPBITS, BOOT_RXD, BOOT_TXD, BOOT_RS485PIN);
+#ifdef STM32F1
+	pin_conf(BOOT_TXD, 0, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_MEDIUM);
+	pin_conf(BOOT_RXD, 0, PIN_MODE_INPUT, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_MEDIUM);
+#else
+	pin_conf(BOOT_TXD, 7, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_FLOAT, PIN_SPEED_HIGH);
+	pin_conf(BOOT_RXD, 7, PIN_MODE_AF, PIN_TYPE_PUSHPULL, PIN_PULL_UP, PIN_SPEED_HIGH);
+#endif
+
+	uart_open(BOOT_UART, BOOT_SPEED, 8, BOOT_PARITY, BOOT_STOPBITS, BOOT_RS485PIN);
 
 	// "GoBoot" message in the first second will start the bootloader
 	while (get_tick_count() < 1000)

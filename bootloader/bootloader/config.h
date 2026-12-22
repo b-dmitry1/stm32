@@ -9,8 +9,8 @@
 #define BOOT_PARITY	NOPARITY
 #define BOOT_STOPBITS	ONESTOPBIT
 #define BOOT_RS485PIN	NO485
-#define BOOT_RXD	PORTA, 10
-#define BOOT_TXD	PORTA, 9
+#define BOOT_RXD	PA10
+#define BOOT_TXD	PA9
 
 /* User area offset */
 #define USER_START	0x4000
