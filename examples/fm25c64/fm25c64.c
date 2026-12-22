@@ -10,7 +10,7 @@ void fm25_read(int spi, pin_t cs_pin, unsigned short addr, void *buffer, unsigne
 void fm25_write(int spi, pin_t cs_pin, unsigned short addr, const void *buffer, unsigned short count)
 {
 	unsigned char tx1[] = {0x06};
-	unsigned char tx2[] = {0x03, addr >> 8, addr & 0xFF};
+	unsigned char tx2[] = {0x02, addr >> 8, addr & 0xFF};
 	unsigned char tx3[] = {0x04};
 	spi_transfer(spi, cs_pin, tx1, sizeof(tx1), 0, 0, 0);
 	pin_low(cs_pin);
