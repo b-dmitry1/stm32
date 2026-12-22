@@ -14,6 +14,10 @@
 
 typedef void (*i2c_callback_t)(int status);
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void i2c_open(int port, uint32_t speed_hz);
 void i2c_close(int port);
 
@@ -28,5 +32,9 @@ int i2c_write_two(int port, uint8_t dev_addr,
 	i2c_callback_t cb);
 
 int i2c_is_busy(int port);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

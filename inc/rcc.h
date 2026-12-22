@@ -11,6 +11,18 @@ extern int sysclk;
 extern int ahbclk;
 extern int apb1clk;
 extern int apb2clk;
+extern int apb3clk;
+extern int apb4clk;
+extern int apb1timclk;
+extern int apb2timclk;
+extern int adcclk;
+extern int usbclk;
+extern int ltdcclk;
+extern int sdramclk;
+extern int perclk;
+extern int i2cclk;
+extern int canclk;
+extern int xtal_hz;
 
 #ifdef __cplusplus
 extern "C" {

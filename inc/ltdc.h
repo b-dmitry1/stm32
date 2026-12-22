@@ -35,6 +35,8 @@ typedef struct
 
 extern const videomode_t vga640x480x8;
 extern const videomode_t vga800x480x8;
+extern const videomode_t vga320x480x8;
+extern const videomode_t vga640x400x8;
 
 #ifdef __cplusplus
 extern "C" {

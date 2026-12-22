@@ -4,10 +4,10 @@
 #include <stdint.h>
 #include "board.h"
 
-#define TIMER_PERIOD_NS(nanoseconds)	((unsigned int)(nanoseconds  * 1ull))
-#define TIMER_PERIOD_US(microseconds)	((unsigned int)(microseconds * 1000ull))
-#define TIMER_PERIOD_MS(milliseconds)	((unsigned int)(milliseconds * 1000000ull))
-#define TIMER_PERIOD_S(seconds)		((unsigned int)(seconds      * 1000000000ull))
+#define TIMER_PERIOD_NS(nanoseconds)	((unsigned long long)(nanoseconds  * 1ull))
+#define TIMER_PERIOD_US(microseconds)	((unsigned long long)(microseconds * 1000ull))
+#define TIMER_PERIOD_MS(milliseconds)	((unsigned long long)(milliseconds * 1000000ull))
+#define TIMER_PERIOD_S(seconds)		((unsigned long long)(seconds      * 1000000000ull))
 
 #ifdef __cplusplus
 extern "C" {

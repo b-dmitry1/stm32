@@ -38,9 +38,17 @@
 #define MPU_EXEC_ALLOW          0UL
 #define MPU_EXEC_NEVER          (1UL << 28)
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void mpu_enable(void);
 void mpu_disable(void);
 
 void mpu_config_region(int region, unsigned int base_addr, unsigned int size_code, unsigned int mem_type, unsigned int exec_flag);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

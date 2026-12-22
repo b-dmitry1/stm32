@@ -15,6 +15,14 @@
   rows: 11 to 13
   cols: 8 to 11
 */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void sdram_init_bank(int bank, int cas_latency, int burst_read, int data_width, int num_banks, int rows, int cols);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
