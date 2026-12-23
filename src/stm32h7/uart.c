@@ -295,7 +295,7 @@ void uart_open(int port, unsigned long speed, int datasize, int parity, int stop
 
 	u->datamask = (datasize == 7) ? 0x7F : 0xFF;
 
-	if (u->rs485_pin != PIN_NONE)
+	if (rs485_pin != PIN_NONE)
 	{
 		pin_conf_output(rs485_pin);
 		pin_low(rs485_pin);
