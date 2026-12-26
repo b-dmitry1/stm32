@@ -62,7 +62,7 @@ static void i2c_finish(int port, int status)
 		cb(status);
 }
 
-static void i2c_setup_chunk(I2C_TypeDef* i2c, uint8_t dev_addr, uint32_t len, int is_read, int has_next_phase)
+static void i2c_setup_chunk(I2C_TypeDef* i2c, uint8_t dev_addr, uint32_t len, int is_read, int has_next_phase, int generate_start)
 {
 	uint32_t cr2 = ((uint32_t)(dev_addr & 0x7FU) << 1) & I2C_CR2_SADD_Msk;
 
@@ -81,6 +81,9 @@ static void i2c_setup_chunk(I2C_TypeDef* i2c, uint8_t dev_addr, uint32_t len, in
 		else
 			cr2 |= I2C_CR2_AUTOEND;
 	}
+
+	if (generate_start)
+		cr2 |= I2C_CR2_START;
 
 	i2c->CR2 = cr2;
 }
@@ -130,9 +133,7 @@ static void i2c_start_phase(int port, int generate_start)
 	}
 	else if (ctx->state == I2C_STATE_RX)
 	{
-		i2c_setup_chunk(i2c, ctx->dev_addr, ctx->rx_rem, 1, 0);
-		if (generate_start)
-			i2c->CR2 |= I2C_CR2_START;
+		i2c_setup_chunk(i2c, ctx->dev_addr, ctx->rx_rem, 1, 0, generate_start);
 	}
 }
 
